@@ -97,6 +97,27 @@ li { margin: 0.25rem 0; }
 .lede { font-size: 1.1rem; }
 .note { color: var(--muted); font-size: 0.95rem; }
 
+/* The wordmark on the front page */
+
+.logo {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0.5rem 0 1.25rem;
+  font-size: 1rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Contents list at the top of a long page */
 
 .toc {
