@@ -1,6 +1,6 @@
 # jig-site
 
-The website and documentation for [jig](https://github.com/ragtux/jig),
+The website and documentation for [jig](https://github.com/RAGTUX-COM/jig),
 served at <https://jig.ragtux.com>.
 
 Plain HTML and one stylesheet. There is no build step, no JavaScript and no

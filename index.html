@@ -97,9 +97,22 @@ is printed, not run. See <a href="interpolation.html">Interpolation</a>.</li>
 
 <h2 id="install">Install</h2>
 
-<p>jig is built from source with a recent stable Rust toolchain.</p>
+<p>For x86_64 Linux there is a statically linked binary on the
+<a href="https://github.com/RAGTUX-COM/jig/releases">releases page</a>.
+It runs on any distribution:</p>
 
-<pre><code>$ git clone https://github.com/ragtux/jig
+<pre><code>$ curl -LO https://github.com/RAGTUX-COM/jig/releases/download/v0.1.0/jig-0.1.0-x86_64-unknown-linux-musl.tar.gz
+$ tar -xzf jig-0.1.0-x86_64-unknown-linux-musl.tar.gz
+$ install -m 755 jig ~/.local/bin/
+$ jig --version
+jig 0.1.0</code></pre>
+
+<p>The release also has a <code>SHA256SUMS</code> file to check the
+download against.</p>
+
+<p>To build from source you need a recent stable Rust toolchain:</p>
+
+<pre><code>$ git clone https://github.com/RAGTUX-COM/jig
 $ cd jig
 $ cargo build --release
 $ ./target/release/jig --version
@@ -152,7 +165,7 @@ $ jig --ui              # the same recipes as web forms</code></pre>
 </main>
 
 <footer>
-jig 0.1.0 · <a href="https://github.com/ragtux/jig">source</a>
+jig 0.1.0 · <a href="https://github.com/RAGTUX-COM/jig">source</a>
 </footer>
 </body>
 </html>
