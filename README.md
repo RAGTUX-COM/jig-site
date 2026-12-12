@@ -16,6 +16,9 @@ trust.html           Trust model and known limits
 404.html             Not-found page (uses root-relative links)
 style.css            The only stylesheet; light and dark by system setting
 favicon.svg
+llms.txt             Index of the pages for AI agents
+sitemap.xml          Page list for crawlers; update when adding a page
+robots.txt           Allows all crawlers, points at the sitemap
 wrangler.jsonc       Cloudflare configuration
 .assetsignore        Files Cloudflare does not publish
 ```
