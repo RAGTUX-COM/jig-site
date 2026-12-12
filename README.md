@@ -16,12 +16,26 @@ trust.html           Trust model and known limits
 404.html             Not-found page (uses root-relative links)
 style.css            The only stylesheet; light and dark by system setting
 favicon.svg
+wrangler.jsonc       Cloudflare configuration
+.assetsignore        Files Cloudflare does not publish
 ```
 
 Preview locally:
 
 ```console
 $ python3 -m http.server 4321
+```
+
+## Deploying
+
+Hosted on Cloudflare as a Worker with static assets. `wrangler.jsonc` makes
+the repository root the site and serves `404.html` for unknown paths;
+`.assetsignore` lists the files that are not published. A push to `main` on
+GitHub deploys through the Cloudflare Git integration; a push to Forgejo
+alone does not. To deploy by hand:
+
+```console
+$ npx wrangler deploy
 ```
 
 ## Keeping it current
