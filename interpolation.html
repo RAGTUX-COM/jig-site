@@ -149,12 +149,32 @@ again when the recipe runs.</p>
 <tr><td class="wrap">A whole subscript or key: <code>name[{{n}}]=</code>, <code>arr=([{{n}}]=v)</code></td><td><code>${__jig_n}</code></td></tr>
 <tr><td class="wrap">An operand of <code>-eq</code>, <code>-lt</code> and the other number tests or of <code>-t</code> in <code>[[ ... ]]</code>; the count of zsh's <code>repeat</code></td><td><code>"${__jig_n}"</code></td></tr>
 <tr><td class="wrap">The whole value assigned to a numeric variable (<code>COLUMNS={{n}}</code>) or one declared with <code>-i</code></td><td><code>"${__jig_n}"</code></td></tr>
+<tr><td class="wrap">The whole target of <code>&gt;&amp;</code> or <code>&lt;&amp;</code> (<code>2&gt;&amp;{{fd}}</code>, <code>exec 3&lt;&amp;{{fd}}</code>)</td><td><code>"${__jig_n}"</code></td></tr>
 </table>
 
 <p>An integer is still refused where the script would change jig's
 variable or read a different one (<code>{{n}}++</code>,
 <code>{{n}} = 1</code>, <code>2{{n}}</code>, <code>16#{{n}}</code>), and
-where it is quoted or only part of a subscript, operand or value.</p>
+where it is quoted or only part of a subscript, operand, value or
+target.</p>
+
+<h3 id="descriptor-targets">The target of <code>&gt;&amp;</code> and <code>&lt;&amp;</code></h3>
+
+<p>The target of <code>&gt;&amp;</code> and <code>&lt;&amp;</code> is one
+of these places because it is the number of a file descriptor, and because
+of what bash before 5.3 does with anything else: it reads
+<code>&gt;&amp;word</code> (and <code>1&gt;&amp;word</code>) as
+<code>&amp;&gt;word</code> and expands the word a second time, which runs
+a command substitution that a value holds.</p>
+
+<p>Anything but an integer is refused in such a target however it is
+written there: alone, as part of a word, quoted, in a default word or
+inside a <code>$(...)</code> whose output is the target. To send output to
+a file named by a value, write <code>&gt;{{file}} 2&gt;&amp;1</code>. The
+targets of <code>&gt;</code>, <code>&gt;&gt;</code>, <code>&gt;|</code>,
+<code>&lt;</code>, <code>&lt;&gt;</code>, <code>&amp;&gt;</code>,
+<code>&amp;&gt;&gt;</code> and <code>&lt;&lt;&lt;</code> are expanded once
+and take any value.</p>
 
 <h2 id="load-errors">Load errors</h2>
 
@@ -171,6 +191,11 @@ directly after an unescaped backslash, <code>$</code> or special parameter
 <li>inside <code>`...`</code>, and anywhere after a construct jig cannot
 follow with certainty. The message names the construct.</li>
 </ul>
+
+<p>In a place a shell evaluates and in the target of
+<code>&gt;&amp;</code> or <code>&lt;&amp;</code>, an interpolation that is
+not an integer by its type is a load error as well, and the message names
+the place.</p>
 
 <p>These are errors when the jigfile is loaded, not when the recipe
 runs.</p>
@@ -215,7 +240,11 @@ reader with <code>quote()</code>.</li>
 (<code>exit {{code}}</code>, <code>shift</code>,
 <code>printf '%d'</code>). Type such a parameter <code>int</code>.</li>
 <li>A value the script copies into its own variable and then uses in
-arithmetic (<code>n={{v}}; [[ $n -le 5 ]]</code>) is evaluated there.</li>
+arithmetic (<code>n={{v}}; [[ $n -le 5 ]]</code>) is evaluated there. In
+the same way, bash before 5.3 expands a second time what such a variable
+holds as the target of <code>&gt;&amp;</code>
+(<code>f={{v}}; echo hi &gt;&amp;"$f"</code>): write
+<code>&gt;"$f" 2&gt;&amp;1</code>.</li>
 <li>If jig misjudges a place, the worst outcomes are a value that comes
 out wrong (split into words, or the variable's name printed), and in one
 case more: a reference jig believed to be inside double quotes that the
@@ -227,10 +256,14 @@ the command that receives it. Put <code>--</code> before positionals in
 the body.</li>
 <li>zsh cannot represent the smallest 64-bit integer
 (-9223372036854775808) and computes with a wrong number.</li>
+<li>dash before 0.5.13 keeps <code>OPTIND</code> as a 32-bit number and
+stops with <code>Illegal number</code> when it is assigned a negative
+integer or one above 2147483647.</li>
 <li>One value may be at most 128 KiB on Linux (the kernel's limit for an
 environment string).</li>
-<li>Tested against bash (also as <code>sh</code>), zsh, dash and busybox
-ash with their default options. ksh, mksh and bash 3.2 are untested.</li>
+<li>Tested against bash 5.2 and 5.3 (also as <code>sh</code>), zsh 5.9,
+dash 0.5.12 and 0.5.13 (also as <code>sh</code>) and busybox ash 1.36 with
+their default options. ksh, mksh and bash 3.2 are untested.</li>
 </ul>
 </main>
 
