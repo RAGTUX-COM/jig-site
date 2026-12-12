@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jigfile reference - jig</title>
+<meta name="description" content="The jigfile language: recipes, typed parameters, bodies, dependencies, attributes, expressions and built-in functions.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+<div class="inner">
+<a class="name" href="index.html">jig</a>
+<nav>
+<a href="index.html">Overview</a>
+<a href="jigfile.html" aria-current="page">Jigfile</a>
+<a href="interpolation.html">Interpolation</a>
+<a href="cli.html">Command line</a>
+<a href="trust.html">Trust and limits</a>
+</nav>
+</div>
+</header>
+
+<main>
+<h1>Jigfile reference</h1>
+
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#files">Files and modules</a></li>
+<li><a href="#example">A complete example</a></li>
+<li><a href="#lexical">Lexical structure</a></li>
+<li><a href="#items">Items</a></li>
+<li><a href="#settings">Settings</a></li>
+<li><a href="#variables">Variables</a></li>
+<li><a href="#doc-comments">Doc comments</a></li>
+<li><a href="#recipes">Recipes</a></li>
+<li><a href="#parameters">Parameters</a></li>
+<li><a href="#types">Types</a></li>
+<li><a href="#attributes">Attributes</a></li>
+<li><a href="#dependencies">Dependencies</a></li>
+<li><a href="#body">Body</a></li>
+<li><a href="#expressions">Expressions</a></li>
+<li><a href="#functions">Built-in functions</a></li>
+<li><a href="#running">Running a recipe</a></li>
+</ul>
+</nav>
+
+<h2 id="files">Files and modules</h2>
+
+<p>A project has a root file named <code>jigfile</code> (also accepted:
+<code>Jigfile</code>, <code>.jigfile</code>). jig finds it by searching
+upward from the working directory, so it can be run from any subdirectory
+of the project.</p>
+
+<p><code>mod db</code> loads a module from <code>db.jig</code>,
+<code>db/mod.jig</code> or <code>db/jigfile</code>, and makes its recipes
+available as <code>jig db &lt;recipe&gt;</code>.
+<code>mod docker "containers.jig"</code> names the file explicitly.
+<code>import "path"</code> adds another file's items to the importing
+module.</p>
+
+<h2 id="example">A complete example</h2>
+
+<pre><code>set shell := ["bash", "-euo", "pipefail", "-c"]
+
+version := `git describe --tags --always`
+
+# Database tasks
+mod db
+
+# Deploy a release to an environment
+[group("deploy")]
+[confirm("Deploy {{version}} to {{env}}?")]
+[example("jig deploy prod --replicas 4 --dry-run")]
+deploy(
+    env: "dev" | "staging" | "prod",          # Target environment
+    --replicas -r: int(1..16) = 2,            # Instances to run
+    --tag -t: [string] = [],                  # Extra image tags (repeatable)
+    --token: secret = env("DEPLOY_TOKEN"),    # API token
+    --dry-run,                                # Print the plan, change nothing
+): (build --release) test
+    ./scripts/deploy "$env" {{--replicas}} {{--tag}} {{--dry-run}}</code></pre>
+
+<h2 id="lexical">Lexical structure</h2>
+
+<ul>
+<li>UTF-8 text. Lines end with <code>\n</code> or <code>\r\n</code>;
+<code>\r\n</code> is read as <code>\n</code> everywhere.</li>
+<li><code>#</code> starts a comment that runs to the end of the line
+(outside strings, backticks and recipe bodies).</li>
+<li>Identifiers: <code>[A-Za-z_][A-Za-z0-9_-]*</code>. Kebab-case is
+normal. There is no infix minus operator, so <code>dry-run</code> is always
+one identifier.</li>
+<li>Keywords, reserved only where they are meaningful: <code>set</code>,
+<code>mod</code>, <code>import</code>, <code>alias</code>,
+<code>export</code>, <code>if</code>, <code>else</code>, <code>true</code>,
+<code>false</code>.</li>
+<li>Integers <code>42</code>, <code>-7</code>; floats <code>1.5</code>,
+<code>-0.25</code>. A <code>-</code> directly followed by a digit is always
+a negative number literal.</li>
+<li>Strings: <code>"..."</code> with escapes
+<code>\n \t \r \\ \" \{</code> and <code>{{expr}}</code> interpolation;
+<code>'...'</code> is raw, with no escapes and no interpolation. Strings
+may span lines. An unknown escape in a double-quoted string is an
+error.</li>
+<li>Backticks: <code>`command`</code> runs the command with the module's
+shell in the module's directory and yields its stdout with one trailing
+newline removed. <code>{{expr}}</code> inside backticks is interpolated as
+in a body. Backticks have no escape sequences; <code>{{{{</code> is a
+literal <code>{{</code>.</li>
+<li>Top-level items start in column one. Newlines are insignificant inside
+<code>( )</code>, <code>[ ]</code>, the <code>{ }</code> of an
+<code>if</code>, and <code>{{ }}</code> in strings and backticks.</li>
+</ul>
+
+<h2 id="items">Items</h2>
+
+<table>
+<tr><th>Item</th><th>Syntax</th></tr>
+<tr><td>Setting</td><td><code>set name</code> or <code>set name := expr</code></td></tr>
+<tr><td>Variable</td><td><code>name := expr</code> or <code>export name := expr</code></td></tr>
+<tr><td>Alias</td><td><code>alias name := recipe</code></td></tr>
+<tr><td>Module</td><td><code>mod name</code> or <code>mod name "path"</code></td></tr>
+<tr><td>Import</td><td><code>import "path"</code></td></tr>
+<tr><td>Recipe</td><td>see <a href="#recipes">Recipes</a></td></tr>
+</table>
+
+<h2 id="settings">Settings</h2>
+
+<table>
+<tr><th>Setting</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>shell</code></td><td>list of strings</td><td class="wrap">The command that runs bodies and backticks. Default <code>["sh", "-eu", "-c"]</code>.</td></tr>
+<tr><td><code>dotenv</code></td><td><code>true</code> or a path</td><td class="wrap">Load environment variables from a file.</td></tr>
+<tr><td><code>export</code></td><td>none</td><td class="wrap">Export every variable to recipe environments.</td></tr>
+</table>
+
+<ul>
+<li>An unknown setting is an error, as is setting one twice. Values must
+be constants.</li>
+<li>Settings apply only to the module that declares them. Child modules do
+not inherit them, and settings in an imported file apply to the importing
+module.</li>
+<li><code>set dotenv</code> loads <code>.env</code> from the module's
+directory if it exists. A path string is relative to that directory and
+must exist.</li>
+<li>Dotenv values never override variables already in jig's environment.
+They are visible to <code>env()</code>, to backticks and to scripts.</li>
+</ul>
+
+<h2 id="variables">Variables</h2>
+
+<pre><code>version := `git describe --tags --always`
+export APP_NAME := "demo"
+out_dir := "out" / os()</code></pre>
+
+<p>Variables are evaluated lazily, at most once per run, and only when
+used. Reference cycles are an error. Each module has its own variable
+scope; modules do not see each other's variables. An <code>export</code>
+variable is placed in the environment of the module's recipes.</p>
+
+<h2 id="doc-comments">Doc comments</h2>
+
+<p>A doc comment is the run of <code>#</code> comment lines directly above
+an item (above its attributes, if any) with no blank line between. The
+leading <code>#</code> and one following space are stripped. The first
+line is the summary shown in lists; the rest appears in
+<code>--help</code>.</p>
+
+<pre><code># Run the test suite
+#
+# Tests run in parallel. Pass a filter to run a subset.
+[group("build")]
+test(filter: string = ""): build
+    cargo test {{filter}}</code></pre>
+
+<h2 id="recipes">Recipes</h2>
+
+<pre><code>recipe     := doc? attribute* NAME params? ":" dependency* NEWLINE body?
+params     := "(" (param ("," param)* ","?)? ")"
+param      := positional | option
+positional := NAME (":" type)? ("=" expr)?
+option     := "--" NAME ("-" LETTER)? (":" type)? ("=" expr)?
+attribute  := "[" attr ("," attr)* "]"
+attr       := NAME ("(" expr ("," expr)* ")")?
+dependency := path | "(" path dep-arg* ")"
+path       := NAME ("::" NAME)*
+dep-arg    := expr | "--" NAME ("=" expr)?</code></pre>
+
+<p>The shortest recipe is a name, a colon and a body:</p>
+
+<pre><code>clean:
+    rm -rf out</code></pre>
+
+<h2 id="parameters">Parameters</h2>
+
+<ul>
+<li>A bare name is a positional; a <code>--name</code> is an option,
+optionally with a one-letter short form (<code>--jobs -j</code>).</li>
+<li>With no type, a positional is <code>string</code> and an option is
+<code>bool</code> (a flag).</li>
+<li>With no default a parameter is required, except that a
+<code>bool</code> option defaults to <code>false</code>. A list with no
+default needs at least one value.</li>
+<li>A <code>bool</code> option whose default is <code>true</code> (or is
+not a constant) is <em>negatable</em>: it also accepts
+<code>--no-&lt;name&gt;</code>.</li>
+<li>A list positional must be the last positional. A list option is
+repeatable (<code>-t a -t b</code>). Lists of <code>bool</code> and nested
+lists are not allowed.</li>
+<li>Required positionals may not follow optional ones.</li>
+<li>Defaults may refer to module variables and to parameters declared
+earlier. They are evaluated only when the value was not supplied.</li>
+<li>Parameter docs are comment lines directly above the parameter inside
+the parentheses, or a trailing comment on the line where the parameter
+ends.</li>
+<li>The names <code>help</code> and <code>h</code> are reserved.</li>
+</ul>
+
+<h3 id="parameter-environment">Parameters in the environment</h3>
+
+<p>Each parameter is exported to the script as an environment variable
+named after the parameter with <code>-</code> replaced by <code>_</code>:
+<code>--dry-run</code> is <code>$dry_run</code>. A flag's value is
+<code>true</code> or <code>false</code>.</p>
+
+<p>Names that would change how the script's shell behaves are rejected,
+for parameters and for exported variables: <code>PATH</code>,
+<code>HOME</code>, <code>PWD</code>, <code>IFS</code>, <code>SHELL</code>,
+<code>BASH_ENV</code>, <code>ENV</code>, <code>PS4</code>,
+<code>PROMPT_COMMAND</code>, <code>SHELLOPTS</code>, <code>BASHOPTS</code>,
+<code>CDPATH</code>, <code>TMPDIR</code> and anything starting
+<code>LD_</code> or <code>DYLD_</code>; under zsh also <code>path</code>,
+<code>cdpath</code>, <code>fpath</code>, <code>manpath</code>,
+<code>status</code>, <code>argv</code> and <code>pipestatus</code>. Names
+starting <code>__jig_</code> are reserved for jig.</p>
+
+<h2 id="types">Types</h2>
+
+<table>
+<tr><th>Syntax</th><th>Meaning</th></tr>
+<tr><td><code>string</code></td><td class="wrap">Any text</td></tr>
+<tr><td><code>int</code>, <code>int(1..16)</code>,<br><code>int(1..)</code>, <code>int(..16)</code></td><td class="wrap">Integer; bounds inclusive</td></tr>
+<tr><td><code>float</code>, <code>float(0.0..1.0)</code></td><td class="wrap">Finite number; bounds inclusive</td></tr>
+<tr><td><code>bool</code></td><td class="wrap"><code>true</code> / <code>false</code>; as an option it is a flag</td></tr>
+<tr><td><code>path</code>, <code>path(exists)</code>,<br><code>path(file)</code>, <code>path(dir)</code></td><td class="wrap">Filesystem path, relative to the invocation directory</td></tr>
+<tr><td><code>secret</code></td><td class="wrap">Text that is never echoed or interpolated</td></tr>
+<tr><td><code>"a" | "b" | "c"</code></td><td class="wrap">One of the listed strings</td></tr>
+<tr><td><code>choices(expr)</code></td><td class="wrap">One of the values of <code>expr</code>: a list, or a string split into lines (typically a backtick)</td></tr>
+<tr><td><code>[T]</code></td><td class="wrap">List of <code>T</code></td></tr>
+</table>
+
+<h3 id="type-secret">secret</h3>
+
+<p>A <code>secret</code> parameter may not be referenced in any expression
+or interpolation; it is available only as its environment variable. Prefer
+an environment default (<code>= env("TOKEN")</code>) or the prompt over
+passing it on the command line; see
+<a href="trust.html#secrets">Trust and limits</a>.</p>
+
+<h3 id="type-path">path</h3>
+
+<ul>
+<li>A relative path given on the command line is checked against the
+invocation directory, and is passed to the script as an absolute path when
+the recipe runs in a different directory.</li>
+<li>Path defaults and paths in dependency arguments are relative to the
+recipe's working directory.</li>
+<li>An empty path that comes from the parameter's own default skips
+existence checks (the idiom for an optional path); an empty path supplied
+by the caller does not.</li>
+<li>A relative path that starts with <code>-</code> gets <code>./</code>
+in front, so a command never reads it as an option.</li>
+</ul>
+
+<h3 id="type-choices">choices</h3>
+
+<pre><code>deploy(--branch -b: choices(`git branch --format='%(refname:short)'`) = "main"):
+    ./scripts/deploy --branch {{branch}}</code></pre>
+
+<p>A <code>choices(expr)</code> expression may use module variables and
+functions but not parameters. A string result is split into trimmed,
+non-empty lines. The values are offered by shell completion and listed in
+the web form, which means the backtick runs then; see
+<a href="trust.html#loading">Trust and limits</a>.</p>
+
+<h2 id="attributes">Attributes</h2>
+
+<table>
+<tr><th>Attribute</th><th>Applies to</th><th>Meaning</th></tr>
+<tr><td><code>group("name")</code></td><td>recipe, mod</td><td class="wrap">Help heading to list it under</td></tr>
+<tr><td><code>private</code></td><td>recipe, mod, alias</td><td class="wrap">Hidden from help, lists and completion; still runnable. A leading <code>_</code> in a name has no special meaning</td></tr>
+<tr><td><code>default</code></td><td>recipe</td><td class="wrap">Run when its module is invoked with no recipe</td></tr>
+<tr><td><code>confirm</code><br><code>confirm("msg")</code></td><td>recipe</td><td class="wrap">Ask before running</td></tr>
+<tr><td><code>example("cmd")</code><br><code>example("cmd", "description")</code></td><td>recipe</td><td class="wrap">Shown in help; repeatable</td></tr>
+<tr><td><code>doc("text")</code></td><td>recipe, mod</td><td class="wrap">Overrides the doc comment</td></tr>
+<tr><td><code>no-cd</code></td><td>recipe</td><td class="wrap">Run in the invocation directory, not the module's</td></tr>
+</table>
+
+<p>An unknown attribute is an error with a did-you-mean suggestion. At
+most one recipe per module may be <code>default</code>, and it must be
+runnable with no arguments.</p>
+
+<h2 id="dependencies">Dependencies</h2>
+
+<pre><code>deploy(env): (build --release) test
+push(--tag -t: string = "latest"): (build --tag tag)</code></pre>
+
+<p>Dependencies run before the recipe, in order, depth first. Arguments
+use command-line shape: <code>(build --release)</code>,
+<code>(push --tag version)</code>,
+<code>(deploy "prod" --replicas=4)</code>. Values are expressions, so
+<code>version</code> there is a variable and <code>"prod"</code> a
+literal.</p>
+
+<ul>
+<li>A dependency with the same recipe and the same bound arguments runs
+once per invocation. "Same bound arguments" compares every parameter after
+defaults are applied, and includes the recipe named on the command
+line.</li>
+<li>A target is resolved from the declaring module downward
+(<code>db::migrate</code>); there is no way to name a parent's recipe. An
+alias is a valid target.</li>
+<li>A flag never takes the following word; a non-bool <code>--opt</code>
+takes the next word or <code>=expr</code>. <code>--no-x</code> negates a
+negatable flag.</li>
+<li>Cycles are an error.</li>
+</ul>
+
+<h2 id="body">Body</h2>
+
+<p>The body is every following line that is indented or blank, up to the
+first non-blank line starting in column one. The first body line sets the
+indentation, which is stripped from every line; a shallower non-blank line
+is an error. Leading and trailing blank lines are dropped. A recipe may
+have no body. A comment in column one ends the body.</p>
+
+<p>The whole body is run as <strong>one script</strong>, not line by line,
+so <code>cd</code> and multi-line <code>if</code> work as they do in a
+shell:</p>
+
+<ul>
+<li>Normally: <code>&lt;shell...&gt; &lt;script&gt;</code>, for example
+<code>sh -eu -c '&lt;script&gt;'</code>.</li>
+<li>If the first line as written starts with <code>#!</code>, the script
+is written to a temporary executable file and run directly, so any
+interpreter works. The file goes in <code>$XDG_RUNTIME_DIR/jig</code> when
+that is a private directory of the user, otherwise in the system temporary
+directory, and is removed afterwards.</li>
+</ul>
+
+<pre><code># Print a greeting, written in Python
+greet(name: string = "world", --shout):
+    #!/usr/bin/env python3
+    import os
+    msg = f"hello {os.environ['name']}"
+    print(msg.upper() if os.environ["shout"] == "true" else msg)</code></pre>
+
+<p>Interpolations in the body:</p>
+
+<table>
+<tr><th>Form</th><th>Meaning</th></tr>
+<tr><td><code>{{expr}}</code></td><td class="wrap">The value, as data. POSIX shells only</td></tr>
+<tr><td><code>{{{expr}}}</code></td><td class="wrap">The value verbatim, no quoting, in any interpreter</td></tr>
+<tr><td><code>{{--name}}</code></td><td class="wrap">Forward an option of this recipe. POSIX shells only</td></tr>
+<tr><td><code>{{{{</code></td><td class="wrap">A literal <code>{{</code></td></tr>
+</table>
+
+<p>An interpolation in a body must close on the line it opens on. The
+rules for what each form writes are on the
+<a href="interpolation.html">Interpolation</a> page.</p>
+
+<h2 id="expressions">Expressions</h2>
+
+<pre><code>expr    := or
+or      := and ("||" and)*
+and     := cmp ("&amp;&amp;" cmp)*
+cmp     := add (("==" | "!=") add)?
+add     := unary (("+" | "/") unary)*
+unary   := "!" unary | primary
+primary := STRING | INT | FLOAT | "true" | "false" | BACKTICK
+         | "[" (expr ("," expr)* ","?)? "]"
+         | NAME | NAME "(" (expr ("," expr)*)? ")"
+         | "(" expr ")"
+         | "if" expr "{" expr "}" "else" ("{" expr "}" | if-expr)</code></pre>
+
+<ul>
+<li>Values are <code>bool</code>, <code>int</code>, <code>float</code>,
+<code>string</code> and lists.</li>
+<li><code>+</code> adds numbers, concatenates lists, and otherwise
+concatenates text forms.</li>
+<li><code>/</code> joins two paths with a single <code>/</code>.</li>
+<li><code>==</code> and <code>!=</code> compare values;
+<code>&amp;&amp;</code>, <code>||</code>, <code>!</code> and
+<code>if</code> require booleans.</li>
+<li>A flat chain of more than 128 operands
+(<code>a + b + ...</code>) is rejected.</li>
+</ul>
+
+<h2 id="functions">Built-in functions</h2>
+
+<table>
+<tr><th>Function</th><th>Result</th></tr>
+<tr><td><code>env(name)</code></td><td class="wrap">Environment variable; error if unset</td></tr>
+<tr><td><code>env(name, default)</code></td><td class="wrap">Environment variable or <code>default</code></td></tr>
+<tr><td><code>os()</code></td><td class="wrap"><code>linux</code>, <code>macos</code> or <code>windows</code></td></tr>
+<tr><td><code>arch()</code></td><td class="wrap"><code>x86_64</code> or <code>aarch64</code></td></tr>
+<tr><td><code>num_cpus()</code></td><td class="wrap">Available parallelism</td></tr>
+<tr><td><code>jigfile()</code></td><td class="wrap">Path of the root jigfile</td></tr>
+<tr><td><code>jigfile_dir()</code></td><td class="wrap">Directory of the root jigfile</td></tr>
+<tr><td><code>module_dir()</code></td><td class="wrap">Directory of the current module's file</td></tr>
+<tr><td><code>invocation_dir()</code></td><td class="wrap">Directory jig was invoked from</td></tr>
+<tr><td><code>join(a, b, ...)</code></td><td class="wrap">Join path components</td></tr>
+<tr><td><code>parent_dir(p)</code></td><td class="wrap">Path without its last component</td></tr>
+<tr><td><code>file_name(p)</code></td><td class="wrap">Last component of a path</td></tr>
+<tr><td><code>file_stem(p)</code></td><td class="wrap">File name without its extension</td></tr>
+<tr><td><code>extension(p)</code></td><td class="wrap">Extension of a file name</td></tr>
+<tr><td><code>absolute_path(p)</code></td><td class="wrap">The path made absolute</td></tr>
+<tr><td><code>path_exists(p)</code></td><td class="wrap">Bool</td></tr>
+<tr><td><code>trim(s)</code></td><td class="wrap">Without leading and trailing whitespace</td></tr>
+<tr><td><code>uppercase(s)</code>, <code>lowercase(s)</code></td><td class="wrap">Case conversion</td></tr>
+<tr><td><code>replace(s, from, to)</code></td><td class="wrap">Replace every <code>from</code> with <code>to</code></td></tr>
+<tr><td><code>quote(s)</code></td><td class="wrap">Shell-quote, always</td></tr>
+<tr><td><code>lines(s)</code></td><td class="wrap">Split a string into a list of lines</td></tr>
+<tr><td><code>split(s, sep)</code></td><td class="wrap">Split a string into a list</td></tr>
+<tr><td><code>join_list(list, sep)</code></td><td class="wrap">Join a list into a string</td></tr>
+<tr><td><code>len(x)</code></td><td class="wrap">Length</td></tr>
+<tr><td><code>error(message)</code></td><td class="wrap">Abort with a message</td></tr>
+</table>
+
+<p>An unknown function or variable is an error with a did-you-mean
+suggestion.</p>
+
+<h2 id="running">Running a recipe</h2>
+
+<ol>
+<li>Bind parameters: supplied values, else defaults. A missing required
+parameter is an error.</li>
+<li>Validate every value against its type, including path existence and
+<code>choices</code> membership.</li>
+<li>If the recipe is <code>[confirm]</code>, ask; stop if declined.</li>
+<li>Run dependencies.</li>
+<li>Render the body and run it with the parameters, exported variables and
+dotenv values in the environment. The working directory is the directory
+of the file that defines the recipe, or the invocation directory with
+<code>[no-cd]</code>.</li>
+<li>A non-zero exit stops the run. jig exits with that code.</li>
+</ol>
+
+<p>Environment precedence, lowest first: jig's own environment, dotenv
+values (for names not already set), exported variables, parameters.
+Backticks see dotenv values but not exported variables or parameters.</p>
+
+<p>Exit codes and signal handling are described under
+<a href="cli.html#exit-codes">Command line</a>.</p>
+</main>
+
+<footer>
+jig 0.1.0 · <a href="https://github.com/ragtux/jig">source</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,169 @@
+/* jig.ragtux.com: one stylesheet, no scripts. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1b1d21;
+  --muted: #5c6370;
+  --rule: #d9dce1;
+  --code-bg: #f4f5f7;
+  --link: #1f56c4;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --fg: #dfe2e7;
+    --muted: #9299a6;
+    --rule: #30343c;
+    --code-bg: #1d2026;
+    --link: #7fa8ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 var(--sans);
+}
+
+a { color: var(--link); }
+a:hover { text-decoration-thickness: 2px; }
+
+/* Top bar */
+
+.top {
+  border-bottom: 1px solid var(--rule);
+}
+
+.top .inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+.top .name {
+  font: 700 1.15rem var(--mono);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  font-size: 0.95rem;
+}
+
+.top nav a { text-decoration: none; }
+.top nav a:hover { text-decoration: underline; }
+.top nav a[aria-current="page"] { color: var(--fg); font-weight: 600; }
+
+/* Page */
+
+.inner, main, footer {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+main { padding-top: 1.5rem; padding-bottom: 3rem; }
+
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0.5rem 0 1rem; }
+h2 {
+  font-size: 1.3rem;
+  line-height: 1.3;
+  margin: 2.5rem 0 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+h3 { font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
+
+p, ul, ol, pre, table, dl { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: 0.25rem 0; }
+
+.lede { font-size: 1.1rem; }
+.note { color: var(--muted); font-size: 0.95rem; }
+
+/* Contents list at the top of a long page */
+
+.toc {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  font-size: 0.95rem;
+}
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2 14rem;
+  column-gap: 2rem;
+}
+.toc li { margin: 0.1rem 0; }
+
+/* Code */
+
+code, pre, kbd { font-family: var(--mono); font-size: 0.875em; }
+
+code {
+  background: var(--code-bg);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+  font-size: 0.85rem;
+}
+
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+
+/* Tables scroll sideways on a narrow screen instead of squeezing the page */
+
+table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.9rem 0.4rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+th { border-bottom-width: 2px; white-space: nowrap; }
+td:first-child { white-space: nowrap; }
+td:first-child code { overflow-wrap: normal; }
+td.wrap { white-space: normal; }
+
+/* Footer */
+
+footer {
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+  padding-bottom: 2rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

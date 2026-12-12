@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpolation and forwarding - jig</title>
+<meta name="description" content="How jig inserts argument values into a recipe's script as data, never as code, and how options are forwarded.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+<div class="inner">
+<a class="name" href="index.html">jig</a>
+<nav>
+<a href="index.html">Overview</a>
+<a href="jigfile.html">Jigfile</a>
+<a href="interpolation.html" aria-current="page">Interpolation</a>
+<a href="cli.html">Command line</a>
+<a href="trust.html">Trust and limits</a>
+</nav>
+</div>
+</header>
+
+<main>
+<h1>Interpolation and forwarding</h1>
+
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#ways">Three ways to use a parameter</a></li>
+<li><a href="#data">Values are data</a></li>
+<li><a href="#interpreter">Which interpreter</a></li>
+<li><a href="#variables">Variable names</a></li>
+<li><a href="#written">What is written</a></li>
+<li><a href="#evaluated">Places a shell evaluates</a></li>
+<li><a href="#load-errors">Load errors</a></li>
+<li><a href="#raw">Raw interpolation</a></li>
+<li><a href="#forwarding">Forwarding options</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+</nav>
+
+<h2 id="ways">Three ways to use a parameter</h2>
+
+<table>
+<tr><th>Write</th><th>Get</th><th>Works in</th></tr>
+<tr><td><code>$name</code></td><td class="wrap">The parameter's environment variable (<code>--dry-run</code> is <code>$dry_run</code>)</td><td class="wrap">Every interpreter</td></tr>
+<tr><td><code>{{expr}}</code></td><td class="wrap">The value of any expression, inserted as data</td><td class="wrap">POSIX shells</td></tr>
+<tr><td><code>{{--name}}</code></td><td class="wrap">The option as it was declared: <code>--replicas 4</code>, <code>--dry-run</code>, or nothing when unset</td><td class="wrap">POSIX shells</td></tr>
+<tr><td><code>{{{expr}}}</code></td><td class="wrap">The value pasted verbatim, with no quoting</td><td class="wrap">Every interpreter</td></tr>
+</table>
+
+<h2 id="data">Values are data</h2>
+
+<p>A value inserted with <code>{{expr}}</code> is data: the script's shell
+must read it as text and never as code. jig therefore never writes a value
+into the script. It puts the value in an environment variable and writes a
+reference to that variable:</p>
+
+<pre><code>greet(name):                      # jig greet '$(id)'
+    echo "hello {{name}}"         # runs: echo "hello ${__jig_name}"</code></pre>
+
+<pre><code>$ jig greet '$(id)'
+▸ greet
+hello $(id)</code></pre>
+
+<p>A shell does not re-read a variable's contents as code when it expands
+it, so the value cannot run whatever it contains.
+<code>--dry-run</code> and <code>--trace</code> show the script as it is
+run, followed by the variables and their values:</p>
+
+<pre><code>$ jig -n deploy prod --replicas 4 -t a -t b
+▸ deploy (dry run)
+  echo "deploying to $env on ${__jig_branch}" --replicas "${__jig_replicas}" --tag "${__jig_tag_1}" --tag "${__jig_tag_2}"
+  with:
+    __jig_branch=main
+    __jig_replicas=4
+    __jig_tag_1=a
+    __jig_tag_2=b</code></pre>
+
+<p><code>{{expr}}</code> inside a double-quoted <em>string literal</em> of
+the jig language (a default, a <code>[confirm]</code> message) is plain
+text substitution.</p>
+
+<h2 id="interpreter">Which interpreter</h2>
+
+<p>The interpreter is the first word of the module's <code>shell</code>,
+or the program on the body's <code>#!</code> line (looking through
+<code>env</code>). Only the base name counts and a version suffix is
+dropped (<code>bash5</code>, <code>zsh-5.9</code>).</p>
+
+<p><code>sh</code>, <code>bash</code>, <code>dash</code>,
+<code>ash</code>, <code>ksh</code>, <code>mksh</code> and
+<code>zsh</code> are the POSIX family. For any other interpreter (fish,
+Python, ...) <code>{{expr}}</code> and <code>{{--name}}</code> are load
+errors: read the value from the parameter's own environment variable, or
+insert it verbatim with <code>{{{expr}}}</code>.</p>
+
+<h2 id="variables">Variable names</h2>
+
+<p>Every name starts with <code>__jig_</code>, a prefix parameters and
+exported variables may not use.</p>
+
+<ul>
+<li>A bare name is named after itself: <code>{{homelab}}</code> is
+<code>__jig_homelab</code>, <code>{{dry-run}}</code> is
+<code>__jig_dry_run</code>. Using it again reuses the variable.</li>
+<li>Any other expression is numbered in order of appearance:
+<code>__jig_1</code>, <code>__jig_2</code>, ...</li>
+<li>A list that becomes several words has one variable per item:
+<code>__jig_tag_1</code>, <code>__jig_tag_2</code>, ...</li>
+<li>The parameter's own variable (<code>$name</code>) is not used, so a
+script that assigns to <code>name</code> does not change what
+<code>{{name}}</code> means.</li>
+</ul>
+
+<h2 id="written">What is written</h2>
+
+<p>jig reads the body the way the shell will, and writes the reference to
+suit the place the interpolation is in:</p>
+
+<table>
+<tr><th>Place</th><th>Written</th><th>A list</th></tr>
+<tr><td class="wrap">A word (outside quotes)</td><td><code>"${__jig_x}"</code></td><td class="wrap">One word per item; nothing when empty (<code>''</code> when it touches other text)</td></tr>
+<tr><td class="wrap">An assignment (<code>v={{x}}</code>)</td><td><code>"${__jig_x}"</code></td><td class="wrap">Items joined by a space</td></tr>
+<tr><td class="wrap">Inside <code>"..."</code> or an unquoted here-document</td><td><code>${__jig_x}</code></td><td class="wrap">Items joined by a space</td></tr>
+<tr><td class="wrap">Inside <code>'...'</code></td><td><code>'"${__jig_x}"'</code></td><td class="wrap">Items joined by a space</td></tr>
+<tr><td class="wrap">A comment</td><td><code>"${__jig_x}"</code></td><td class="wrap">Items joined by a space</td></tr>
+<tr><td class="wrap">The default of <code>${name:-...}</code> and its kin</td><td class="wrap">as a word, or as inside quotes</td><td class="wrap">Items joined by a space</td></tr>
+</table>
+
+<p><code>$(...)</code> starts again at a word.</p>
+
+<h2 id="evaluated">Places a shell evaluates</h2>
+
+<p>In arithmetic and a few related places a shell evaluates a variable's
+contents as an expression, so a reference alone protects nothing there.
+<code>{{expr}}</code> is accepted in them only when jig can tell from the
+jigfile that the value is an integer: an <code>int</code> parameter, an
+integer literal, <code>len(...)</code>, <code>num_cpus()</code>, sums of
+those, an <code>if</code> whose branches are both integers, or a variable
+defined that way. A string, a <code>float</code>, a list, an enum of
+digits, a backtick and <code>env()</code> are not. The value is checked
+again when the recipe runs.</p>
+
+<table>
+<tr><th>Place</th><th>Written</th></tr>
+<tr><td class="wrap"><code>$((...))</code>, <code>((...))</code>, <code>for ((...))</code>, <code>let</code>, as an operand of its own</td><td class="wrap"><code>__jig_n</code> (the bare name, which every shell reads as a number)</td></tr>
+<tr><td class="wrap">A whole subscript or key: <code>name[{{n}}]=</code>, <code>arr=([{{n}}]=v)</code></td><td><code>${__jig_n}</code></td></tr>
+<tr><td class="wrap">An operand of <code>-eq</code>, <code>-lt</code> and the other number tests or of <code>-t</code> in <code>[[ ... ]]</code>; the count of zsh's <code>repeat</code></td><td><code>"${__jig_n}"</code></td></tr>
+<tr><td class="wrap">The whole value assigned to a numeric variable (<code>COLUMNS={{n}}</code>) or one declared with <code>-i</code></td><td><code>"${__jig_n}"</code></td></tr>
+</table>
+
+<p>An integer is still refused where the script would change jig's
+variable or read a different one (<code>{{n}}++</code>,
+<code>{{n}} = 1</code>, <code>2{{n}}</code>, <code>16#{{n}}</code>), and
+where it is quoted or only part of a subscript, operand or value.</p>
+
+<h2 id="load-errors">Load errors</h2>
+
+<p><code>{{expr}}</code> is always refused where a reference would not be
+expanded, and where jig cannot follow the script:</p>
+
+<ul>
+<li>inside <code>${...}</code> other than a default word; names given to
+<code>export</code>, <code>declare</code>, <code>unset</code> and the
+like, and the operand of <code>-v</code>; extended glob parentheses;</li>
+<li>a here-document with a quoted delimiter, <code>$'...'</code>, and
+directly after an unescaped backslash, <code>$</code> or special parameter
+(<code>$$</code>, <code>$?</code>, ...);</li>
+<li>inside <code>`...`</code>, and anywhere after a construct jig cannot
+follow with certainty. The message names the construct.</li>
+</ul>
+
+<p>These are errors when the jigfile is loaded, not when the recipe
+runs.</p>
+
+<h2 id="raw">Raw interpolation</h2>
+
+<p><code>{{{expr}}}</code> is never refused: the text is inserted exactly
+as it is, and the jigfile's author is responsible for it. A raw
+interpolation that inserts a quote character changes how the rest of the
+body reads, which jig does not see. Use it for values the jigfile itself
+controls, not for arguments.</p>
+
+<h2 id="forwarding">Forwarding options</h2>
+
+<p><code>{{--name}}</code> forwards the named option of the current
+recipe, and is allowed only as a word:</p>
+
+<table>
+<tr><th>Option type</th><th>Written</th></tr>
+<tr><td><code>bool</code></td><td class="wrap"><code>--name</code> when true, nothing when false. A negatable flag forwards <code>--no-name</code> when false</td></tr>
+<tr><td>Scalar</td><td class="wrap"><code>--name "${__jig_name}"</code>, or nothing when the value is <code>""</code></td></tr>
+<tr><td>List</td><td class="wrap"><code>--name "${__jig_name_1}" --name "${__jig_name_2}"</code> and so on</td></tr>
+</table>
+
+<pre><code>test(
+    filter: string = "",
+    --jobs -j: int(1..) = num_cpus(),
+    --nocapture,
+):
+    cargo test {{filter}} {{--jobs}} {{--nocapture}}</code></pre>
+
+<h2 id="limits">Limits</h2>
+
+<ul>
+<li>A value handed to something that evaluates its input is evaluated by
+it: <code>eval</code>, <code>trap</code>, <code>sh -c "..."</code>,
+<code>ssh host "..."</code>, a here-document fed to <code>sh</code> or
+<code>psql</code>. Validate such a value in the body, give the parameter a
+narrow type (<code>int</code>, an enum), or quote it for that second
+reader with <code>quote()</code>.</li>
+<li>zsh evaluates the numeric arguments of builtins
+(<code>exit {{code}}</code>, <code>shift</code>,
+<code>printf '%d'</code>). Type such a parameter <code>int</code>.</li>
+<li>A value the script copies into its own variable and then uses in
+arithmetic (<code>n={{v}}; [[ $n -le 5 ]]</code>) is evaluated there.</li>
+<li>If jig misjudges a place, the worst outcomes are a value that comes
+out wrong (split into words, or the variable's name printed), and in one
+case more: a reference jig believed to be inside double quotes that the
+shell reads at the start of a command is split into words and run as a
+command with arguments (no shell syntax in it is interpreted). No such
+misjudgement is known.</li>
+<li>A string value that starts with <code>-</code> is still an option to
+the command that receives it. Put <code>--</code> before positionals in
+the body.</li>
+<li>zsh cannot represent the smallest 64-bit integer
+(-9223372036854775808) and computes with a wrong number.</li>
+<li>One value may be at most 128 KiB on Linux (the kernel's limit for an
+environment string).</li>
+<li>Tested against bash (also as <code>sh</code>), zsh, dash and busybox
+ash with their default options. ksh, mksh and bash 3.2 are untested.</li>
+</ul>
+</main>
+
+<footer>
+jig 0.1.0 · <a href="https://github.com/ragtux/jig">source</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jig: a command runner with typed parameters</title>
+<meta name="description" content="jig is a command runner in the spirit of just. Each recipe declares its arguments once, and jig turns that into flags, help, shell completion, prompts and a web form.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+<div class="inner">
+<a class="name" href="index.html">jig</a>
+<nav>
+<a href="index.html" aria-current="page">Overview</a>
+<a href="jigfile.html">Jigfile</a>
+<a href="interpolation.html">Interpolation</a>
+<a href="cli.html">Command line</a>
+<a href="trust.html">Trust and limits</a>
+</nav>
+</div>
+</header>
+
+<main>
+<h1>jig</h1>
+
+<p class="lede">A command runner in the spirit of
+<a href="https://github.com/casey/just"><code>just</code></a>, with typed
+parameters. Each recipe declares its arguments once, and jig turns that
+into command-line flags, per-recipe help, shell completion, interactive
+prompts and a web form.</p>
+
+<p>A recipe in a <code>jigfile</code>:</p>
+
+<pre><code># Deploy a release to an environment
+[confirm("Deploy {{version}} to {{env}}?")]
+[example("jig deploy prod --replicas 4 --dry-run")]
+deploy(
+    env: "dev" | "staging" | "prod",          # Target environment
+    --replicas -r: int(1..16) = 2,            # Instances to run
+    --tag -t: [string] = [],                  # Extra image tags (repeatable)
+    --dry-run,                                # Print the plan, change nothing
+): (build --release) test
+    ./scripts/deploy "$env" {{--replicas}} {{--tag}} {{--dry-run}}</code></pre>
+
+<p>What it gives you on the command line:</p>
+
+<pre><code>$ jig deploy -h
+Deploy a release to an environment
+
+Usage: jig deploy [OPTIONS] &lt;ENV&gt;
+
+Arguments:
+  &lt;ENV&gt;                 Target environment [possible values: dev, staging, prod]
+
+Options:
+  -r, --replicas &lt;INT&gt;  Instances to run [default: 2] [range: 1..16]
+  -t, --tag &lt;STRING&gt;    Extra image tags (repeatable) [repeatable]
+      --dry-run         Print the plan, change nothing
+  -h, --help            Print help (see more with `--help`)
+
+$ jig deploy prod --replicas 99
+error: invalid value for `--replicas &lt;INT&gt;`: 99 is not between 1 and 16
+
+Usage: jig deploy [OPTIONS] &lt;ENV&gt;
+
+For more information, try `jig deploy --help`.</code></pre>
+
+<h2 id="features">What one signature drives</h2>
+
+<ul>
+<li><strong>Flags and positionals.</strong> Parameters are written the way
+they are typed: <code>env</code> is a positional, <code>--replicas -r</code>
+is an option with a short form.</li>
+<li><strong>Validation before anything runs.</strong> Ranges, enums, paths
+and computed choices are checked up front, with did-you-mean suggestions
+for mistyped recipes, options and values.</li>
+<li><strong>Help.</strong> <code>jig</code>, <code>jig &lt;module&gt; -h</code>
+and <code>jig &lt;recipe&gt; -h</code> are generated from doc comments.</li>
+<li><strong>Shell completion</strong> for bash, zsh and fish that always
+matches the jigfile in the current directory.</li>
+<li><strong>Prompts.</strong> On a terminal, jig asks for missing required
+arguments one by one, then prints the full command it ran.</li>
+<li><strong>A web form.</strong> <code>jig --ui</code> serves every recipe
+as a form on localhost.</li>
+<li><strong>Arguments are data.</strong> <code>{{name}}</code> never pastes
+a value into the script, so <code>'$(rm -rf ~)'</code> given as an argument
+is printed, not run. See <a href="interpolation.html">Interpolation</a>.</li>
+</ul>
+
+<h2 id="install">Install</h2>
+
+<p>jig is built from source with a recent stable Rust toolchain.</p>
+
+<pre><code>$ git clone https://github.com/ragtux/jig
+$ cd jig
+$ cargo build --release
+$ ./target/release/jig --version
+jig 0.1.0</code></pre>
+
+<p>Copy <code>target/release/jig</code> to a directory on your
+<code>PATH</code>. jig is developed and tested on Linux; macOS and Windows
+are untested.</p>
+
+<h2 id="quick-start">Quick start</h2>
+
+<pre><code>$ jig --init            # write a starter jigfile
+$ jig                   # list recipes (or run the [default] one)
+$ jig hello --help      # arguments and options of one recipe
+$ jig hello jig --shout</code></pre>
+
+<p><code>jig --init</code> writes this file:</p>
+
+<pre><code># Run `jig` to see the recipes in this file and `jig &lt;recipe&gt; --help` for
+# the arguments of one.
+
+# Print a greeting
+[example("jig hello jig --shout")]
+hello(
+    name: string = "world",   # Who to greet
+    --shout,                  # Use capital letters
+):
+    msg="hello $name"
+    if $shout; then msg=$(printf '%s' "$msg" | tr '[:lower:]' '[:upper:]'); fi
+    echo "$msg"</code></pre>
+
+<p>The source tree has a larger example in <code>examples/demo/</code> that
+uses every feature:</p>
+
+<pre><code>$ cd examples/demo
+$ jig --list
+$ jig db migrate --env staging --dry-run
+$ jig deploy            # asks for the missing argument on a terminal
+$ jig --choose          # pick a recipe from a filtered list
+$ jig --ui              # the same recipes as web forms</code></pre>
+
+<h2 id="docs">Documentation</h2>
+
+<table>
+<tr><td><a href="jigfile.html">Jigfile</a></td><td class="wrap">The language: recipes, parameters, types, bodies, dependencies, attributes, expressions.</td></tr>
+<tr><td><a href="interpolation.html">Interpolation</a></td><td class="wrap">How <code>{{name}}</code>, <code>{{{name}}}</code> and <code>{{--name}}</code> put values into a script, and where they are refused.</td></tr>
+<tr><td><a href="cli.html">Command line</a></td><td class="wrap">jig's own options, help, prompts, completion, the web UI and exit codes.</td></tr>
+<tr><td><a href="trust.html">Trust and limits</a></td><td class="wrap">What jig treats as code and what as data, and the known limits.</td></tr>
+</table>
+</main>
+
+<footer>
+jig 0.1.0 · <a href="https://github.com/ragtux/jig">source</a>
+</footer>
+</body>
+</html>

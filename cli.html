@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command line - jig</title>
+<meta name="description" content="jig's command-line options, help, prompts, shell completion, web UI and exit codes.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+<div class="inner">
+<a class="name" href="index.html">jig</a>
+<nav>
+<a href="index.html">Overview</a>
+<a href="jigfile.html">Jigfile</a>
+<a href="interpolation.html">Interpolation</a>
+<a href="cli.html" aria-current="page">Command line</a>
+<a href="trust.html">Trust and limits</a>
+</nav>
+</div>
+</header>
+
+<main>
+<h1>Command line</h1>
+
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#synopsis">Synopsis</a></li>
+<li><a href="#options">Options</a></li>
+<li><a href="#invoking">Invoking recipes</a></li>
+<li><a href="#help">Help and lists</a></li>
+<li><a href="#errors">Errors and suggestions</a></li>
+<li><a href="#prompts">Prompts and the picker</a></li>
+<li><a href="#dry-run">Dry run and trace</a></li>
+<li><a href="#completion">Shell completion</a></li>
+<li><a href="#ui">Web UI</a></li>
+<li><a href="#output">Output and colour</a></li>
+<li><a href="#exit-codes">Exit codes and signals</a></li>
+</ul>
+</nav>
+
+<h2 id="synopsis">Synopsis</h2>
+
+<pre><code>jig [GLOBAL OPTIONS] [MODULE...] [RECIPE] [RECIPE ARGS...]</code></pre>
+
+<p>Recipes own the whole bare namespace. jig's own commands are options,
+and are only recognised before the first recipe or module name:
+<code>jig --yes deploy prod</code>, not
+<code>jig deploy prod --yes</code>.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+<tr><th>Option</th><th>Meaning</th></tr>
+<tr><td><code>-f, --file &lt;PATH&gt;</code></td><td class="wrap">Use this jigfile. By default jig looks for <code>jigfile</code>, <code>Jigfile</code> or <code>.jigfile</code> in the working directory and then in each parent directory</td></tr>
+<tr><td><code>-n, --dry-run</code></td><td class="wrap">Print each script instead of running it. Dependencies are included. Backticks are still evaluated</td></tr>
+<tr><td><code>-x, --trace</code></td><td class="wrap">Print each script before running it</td></tr>
+<tr><td><code>-q, --quiet</code></td><td class="wrap">Suppress jig's own output. Errors and the recipes' own output are still shown</td></tr>
+<tr><td><code>-y, --yes</code></td><td class="wrap">Answer yes to confirmation prompts. Needed to run a <code>[confirm]</code> recipe when stdin is not a terminal</td></tr>
+<tr><td><code>--color &lt;WHEN&gt;</code></td><td class="wrap"><code>auto</code> (default), <code>always</code> or <code>never</code></td></tr>
+<tr><td><code>-l, --list</code></td><td class="wrap">List every recipe, including those in modules. Follow it with a module name to list only that module</td></tr>
+<tr><td><code>--choose</code></td><td class="wrap">Pick a recipe to run from a filterable list</td></tr>
+<tr><td><code>--show &lt;RECIPE&gt;</code></td><td class="wrap">Print a recipe's source. Name a recipe in a module as <code>db::migrate</code> or <code>db migrate</code></td></tr>
+<tr><td><code>--dump</code></td><td class="wrap">Print the schema of all recipes as JSON</td></tr>
+<tr><td><code>--ui</code></td><td class="wrap">Serve the <a href="#ui">web UI</a></td></tr>
+<tr><td><code>--port &lt;PORT&gt;</code></td><td class="wrap">Port for the web UI (with <code>--ui</code>)</td></tr>
+<tr><td><code>--no-open</code></td><td class="wrap">Do not open the web UI in a browser (with <code>--ui</code>)</td></tr>
+<tr><td><code>--completions &lt;SHELL&gt;</code></td><td class="wrap">Print a completion script for <code>bash</code>, <code>zsh</code> or <code>fish</code></td></tr>
+<tr><td><code>--init</code></td><td class="wrap">Write a starter jigfile</td></tr>
+<tr><td><code>-h</code> / <code>--help</code></td><td class="wrap">Short / long help for jig, a module or a recipe</td></tr>
+<tr><td><code>-V, --version</code></td><td class="wrap">Print the version</td></tr>
+</table>
+
+<h2 id="invoking">Invoking recipes</h2>
+
+<ul>
+<li>Bare <code>jig</code> runs the root module's <code>[default]</code>
+recipe if there is one, and otherwise prints the overview.
+<code>jig db</code> does the same for module <code>db</code>.</li>
+<li>A <code>[default]</code> recipe run by a bare <code>jig</code> or bare
+module takes no arguments; name the recipe to pass any.</li>
+<li><code>jig db::migrate</code> is the same as
+<code>jig db migrate</code>.</li>
+<li>Options and positionals may be interleaved; <code>--</code> ends
+option parsing.</li>
+<li>A repeated scalar option or flag keeps its last value; list options
+accumulate. A flag's value must be attached
+(<code>--release=false</code>).</li>
+<li>A negatable flag accepts <code>--no-&lt;name&gt;</code>.</li>
+</ul>
+
+<h2 id="help">Help and lists</h2>
+
+<p><code>jig &lt;recipe&gt; -h</code> is compact; <code>--help</code> adds
+long descriptions, examples, dependencies and the source location.</p>
+
+<pre><code>$ jig deploy --help
+Deploy a release to an environment
+
+Usage: jig deploy [OPTIONS] &lt;ENV&gt;
+
+Arguments:
+  &lt;ENV&gt;                  Target environment
+                         [possible values: dev, staging, prod]
+
+Options:
+  -b, --branch &lt;BRANCH&gt;  Branch to deploy [default: main]
+                         [values from: `printf 'main\ndevelop\n'`]
+  -r, --replicas &lt;INT&gt;   Instances to run [default: 2] [range: 1..16]
+      --ratio &lt;FLOAT&gt;    Share of traffic to shift [default: 0.5]
+                         [range: 0.0..1.0]
+  -t, --tag &lt;STRING&gt;     Extra image tags (repeatable) [repeatable]
+  -c, --config &lt;PATH&gt;    Deployment config [default: deploy.toml]
+      --token &lt;SECRET&gt;   API token [env: DEPLOY_TOKEN]
+      --dry-run          Print the plan, change nothing
+  -h, --help             Print help (see a summary with `-h`)
+
+Examples:
+  $ jig deploy prod --replicas 4 --dry-run
+
+Dependencies:
+  build --release
+  test
+
+Confirm: asks before running; pass `jig --yes` to skip the question
+Defined in: jigfile:41</code></pre>
+
+<p><code>jig --list</code> prints every recipe, grouped by
+<code>[group]</code> and by module:</p>
+
+<pre><code>$ jig --list
+Recipes:
+  fmt [FILES]...       Format source files
+  greet [NAME]         Print a greeting, written in Python
+  clean                Remove build output
+  check                Everything needed before a release [default]
+
+Build:
+  build                Compile the project [alias: b]
+  test [FILTER]        Run the test suite
+
+Deploy:
+  deploy &lt;ENV&gt;         Deploy a release to an environment
+
+Module db: Database tasks
+  db migrate [TARGET]  Apply pending migrations
+  db rollback          Roll back the most recent migrations
+  db seed &lt;FILES&gt;...   Load seed data
+  db shell             Open a database shell
+
+Module docker: Container image tasks
+  docker build         Build the image
+  docker push          Push the image</code></pre>
+
+<ul>
+<li>Asking for help wins even when other arguments are wrong or
+missing.</li>
+<li><code>jig --help &lt;module...&gt; [recipe]</code> and
+<code>jig --list &lt;module&gt;</code> are accepted.</li>
+<li><code>jig --show &lt;recipe&gt;</code> prints the recipe's source,
+doc comment and attributes included.</li>
+</ul>
+
+<h2 id="errors">Errors and suggestions</h2>
+
+<p>Bad values are reported before anything runs. Unknown recipes, options
+and enum values produce did-you-mean suggestions.</p>
+
+<pre><code>$ jig deplyo
+error: unknown recipe `deplyo`
+
+  tip: a similar recipe exists: `deploy`
+
+$ jig db migrate --env stagin
+error: invalid value for `--env &lt;ENV&gt;`: expected one of dev, staging, prod, got
+       `stagin`
+
+  tip: did you mean `staging`?
+
+$ jig deploy prod --yes
+error: unknown option `--yes` for recipe `deploy`
+
+  tip: `--yes` is one of jig's own options and goes before the recipe name:
+       `jig --yes deploy prod`</code></pre>
+
+<h2 id="prompts">Prompts and the picker</h2>
+
+<p>When required arguments are missing and both stdin and stderr are
+terminals (and <code>CI</code> is unset), jig asks for them one by one,
+then prints the equivalent full command. Otherwise a missing argument is a
+usage error.</p>
+
+<p><code>jig --choose</code> shows a filterable list of recipes. Type to
+narrow the list, move with the arrow keys; Enter runs the recipe and asks
+for any required arguments.</p>
+
+<p>Cancelling a prompt or the picker exits with code 130.</p>
+
+<h2 id="dry-run">Dry run and trace</h2>
+
+<p><code>jig -n &lt;recipe&gt;</code> prints the script of the recipe and
+of each dependency instead of running them, with the values that would be
+passed listed under each script. <code>jig -x &lt;recipe&gt;</code> prints
+the same and then runs it.</p>
+
+<pre><code>$ jig -n db rollback -n 3
+▸ db rollback (dry run)
+  echo "rolling back ${__jig_steps} step(s)"
+  with:
+    __jig_steps=3</code></pre>
+
+<p>A dry run still evaluates backticks in variables and defaults, because
+the scripts are built from their output.</p>
+
+<h2 id="completion">Shell completion</h2>
+
+<pre><code>$ source &lt;(jig --completions bash)        # bash
+$ source &lt;(jig --completions zsh)         # zsh
+$ jig --completions fish | source         # fish</code></pre>
+
+<p>Put the line in your shell's startup file to load it in every
+session.</p>
+
+<p>The completion script calls back into jig on every completion, so
+recipes, options and values always match the jigfile in the current
+directory. The callback prints nothing but candidates, even for a broken
+jigfile. It evaluates the jigfile's backticks where a <code>choices</code>
+type needs them; see <a href="trust.html#loading">Trust and limits</a>.
+The fish script is untested.</p>
+
+<h2 id="ui">Web UI</h2>
+
+<pre><code>$ jig --ui
+$ jig --ui --port 8080 --no-open</code></pre>
+
+<p><code>jig --ui</code> serves a page on <code>127.0.0.1</code> with a
+form for every recipe: toggles for flags, dropdowns for enums, number
+inputs with ranges. It shows the equivalent <code>jig</code> command as
+you fill the form in, streams the output, and reloads when the jigfile
+changes.</p>
+
+<p>The server runs commands, so it binds to localhost only, requires a
+per-process token (carried in the printed URL), and rejects requests from
+other origins. Anyone who has the URL with its token can run every recipe
+with any argument, as the user who started <code>jig --ui</code>.</p>
+
+<h2 id="output">Output and colour</h2>
+
+<ul>
+<li>jig's own output goes to stderr; a recipe's stdout is left untouched,
+so <code>jig recipe | other</code> pipes only what the recipe prints.</li>
+<li>Help, <code>--list</code>, <code>--dump</code>, <code>--show</code>
+and <code>--completions</code> print to stdout.</li>
+<li>Colour is on when the stream is a terminal. <code>--color</code>,
+<code>NO_COLOR</code>, <code>CLICOLOR_FORCE</code> and
+<code>TERM=dumb</code> are honoured.</li>
+<li>Colour uses only the 16 ANSI colours and text attributes, so it
+follows the terminal's theme.</li>
+</ul>
+
+<h2 id="exit-codes">Exit codes and signals</h2>
+
+<table>
+<tr><th>Code</th><th>When</th></tr>
+<tr><td>the script's</td><td class="wrap">A script exited non-zero. The run stops there</td></tr>
+<tr><td><code>2</code></td><td class="wrap">Usage errors: unknown recipe or option, missing argument, a value that fails its type (including a missing path or a value outside a <code>choices</code> set)</td></tr>
+<tr><td><code>1</code></td><td class="wrap">Jigfile errors, a missing jigfile, a declined confirmation and other errors raised before a script runs</td></tr>
+<tr><td><code>130</code></td><td class="wrap">A prompt or the picker was cancelled; normally also Ctrl-C during a script</td></tr>
+<tr><td><code>128 + n</code></td><td class="wrap">jig received SIGTERM or SIGHUP (signal number <code>n</code>)</td></tr>
+</table>
+
+<p>While a script runs, jig ignores Ctrl-C itself: the terminal delivers
+the interrupt to the script, and the script's exit decides the outcome. On
+SIGTERM or SIGHUP jig stops the script and exits with 128 plus the signal
+number. When jig leads its process group the whole group is signalled, so
+the script's own children stop too.</p>
+</main>
+
+<footer>
+jig 0.1.0 · <a href="https://github.com/ragtux/jig">source</a>
+</footer>
+</body>
+</html>

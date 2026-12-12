@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trust and limits - jig</title>
+<meta name="description" content="What jig treats as code and what as data, and its known limits.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+<div class="inner">
+<a class="name" href="index.html">jig</a>
+<nav>
+<a href="index.html">Overview</a>
+<a href="jigfile.html">Jigfile</a>
+<a href="interpolation.html">Interpolation</a>
+<a href="cli.html">Command line</a>
+<a href="trust.html" aria-current="page">Trust and limits</a>
+</nav>
+</div>
+</header>
+
+<main>
+<h1>Trust and limits</h1>
+
+<p class="lede">A jigfile is code, trusted like a Makefile or a shell
+script in the same repository. Argument values are not: whatever reaches a
+recipe from the command line, a prompt, the web form or the API is treated
+as data and is never executed.</p>
+
+<p>How values are kept as data is described under
+<a href="interpolation.html">Interpolation</a>. The rest of this page is
+what follows from the jigfile being code, and the limits that are
+known.</p>
+
+<h2 id="loading">Loading can run commands</h2>
+
+<p>Backticks used by a variable, a default or a <code>choices(...)</code>
+type are evaluated when they are needed, and that includes:</p>
+
+<ul>
+<li>shell completion,</li>
+<li><code>--help</code> for a recipe with computed choices,</li>
+<li>the web form,</li>
+<li><code>--dry-run</code>.</li>
+</ul>
+
+<p>Do not complete or dry-run in a directory whose jigfile you would not
+run.</p>
+
+<h2 id="second-readers">Values passed to a second reader</h2>
+
+<p>A value handed to something that evaluates its input is evaluated by
+it: <code>eval</code>, <code>trap</code>, <code>sh -c "..."</code>,
+<code>ssh host "..."</code>, shell arithmetic on a copied variable, a
+here-document fed to <code>sh</code> or <code>psql</code>. Validate such a
+value in the body, give the parameter a narrow type (<code>int</code>, an
+enum), or quote it with <code>quote()</code>. The full list is under
+<a href="interpolation.html#limits">Interpolation: Limits</a>.</p>
+
+<h2 id="secrets">Secrets</h2>
+
+<p>A <code>secret</code> is never printed, interpolated or sent to the
+browser. But one given as <code>--token VALUE</code> is in jig's own
+argument list, visible to other processes on the same machine. Prefer an
+environment default (<code>= env("TOKEN")</code>) or the prompt.</p>
+
+<h2 id="web-ui">Web UI</h2>
+
+<p>Anyone who has the URL with its token can run every recipe with any
+argument, as the user who started <code>jig --ui</code>. It listens on
+<code>127.0.0.1</code> only and rejects requests from other origins.</p>
+
+<h2 id="signals">Signals</h2>
+
+<p>When jig is not the leader of its process group, SIGTERM stops the
+script's shell but not processes the script started itself.</p>
+
+<h2 id="display">Display</h2>
+
+<p>Control characters in jigfile text and values are replaced before
+printing. Unicode bidirectional overrides are not.</p>
+
+<h2 id="platforms">Platforms</h2>
+
+<ul>
+<li>Developed and tested on Linux with bash and zsh.</li>
+<li>Interpolation is tested against bash (also as <code>sh</code>), zsh,
+dash and busybox ash with their default options. ksh, mksh and bash 3.2
+are untested.</li>
+<li>The fish completion script, macOS and Windows are untested.</li>
+</ul>
+
+<h2 id="other">Other limits</h2>
+
+<ul>
+<li>One argument value may be at most 128 KiB on Linux (the kernel's
+limit for an environment string).</li>
+<li>A flat expression chain of more than 128 operands
+(<code>a + b + ...</code>) is rejected.</li>
+<li>zsh cannot represent the smallest 64-bit integer
+(-9223372036854775808) and computes with a wrong number.</li>
+</ul>
+</main>
+
+<footer>
+jig 0.1.0 · <a href="https://github.com/ragtux/jig">source</a>
+</footer>
+</body>
+</html>
