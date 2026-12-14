@@ -45,9 +45,21 @@ $ python3 -m http.server 4321
 
 Hosted on Cloudflare as a Worker with static assets. `wrangler.jsonc` makes
 the repository root the site and serves `404.html` for unknown paths;
-`.assetsignore` lists the files that are not published. A push to `main` on
-GitHub deploys through the Cloudflare Git integration; a push to Forgejo
-alone does not. To deploy by hand:
+`.assetsignore` lists the files that are not published.
+
+A push to `main` on GitHub (`RAGTUX-COM/jig-site`) deploys through Workers
+Builds: the Worker `jig-site` is connected to that repository under
+Settings → Builds, with no build command and `npx wrangler deploy` as the
+deploy command. The build shows as a check on the GitHub commit. A push to
+Forgejo alone does not deploy.
+
+If the repository moves to another GitHub account or is renamed, the
+connection breaks silently: pushes stop deploying and the Builds page says
+the project is disconnected. Install the "Cloudflare Workers and Pages"
+GitHub app on the new owner with access to this repository, then disconnect
+and reconnect the repository under Settings → Builds.
+
+To deploy by hand (after `npx wrangler login`):
 
 ```console
 $ npx wrangler deploy
