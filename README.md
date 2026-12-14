@@ -3,9 +3,14 @@
 The website and documentation for [jig](https://github.com/RAGTUX-COM/jig),
 served at <https://jig.ragtux.com>.
 
-Plain HTML and one stylesheet. There is no build step, no JavaScript and no
-dependencies: the repository root is the site, so deploying is copying these
-files to the web root.
+Plain HTML, one stylesheet and one small script. There is no build step and
+there are no dependencies: the repository root is the site, so deploying is
+copying these files to the web root.
+
+`highlight.js` colours code blocks in the browser. Write code in the HTML
+as plain escaped text inside `<pre><code class="language-X">`, where X is
+`jig`, `console`, `bash`, `nu` or `ebnf`; a block without a class stays
+uncoloured, and so does every block when JavaScript is off.
 
 ```
 index.html           Overview, install, quick start
@@ -13,8 +18,15 @@ jigfile.html         Language reference
 interpolation.html   How values reach a script
 cli.html             Command line, completion, web UI, exit codes
 trust.html           Trust model and known limits
+compare.html         How jig differs from other runners
 404.html             Not-found page (uses root-relative links)
 style.css            The only stylesheet; light and dark by system setting
+highlight.js         Syntax highlighting for code blocks; no dependencies
+fonts/               Bricolage Grotesque (headings), Instrument Sans (text) and
+                     JetBrains Mono (code), self-hosted woff2 with OFL licenses
+og.png               Link-preview image (1200x630) for Open Graph and Twitter
+og-image.html        Source of og.png; not published (see .assetsignore)
+apple-touch-icon.png Home-screen icon, rendered from favicon.svg
 favicon.svg
 llms.txt             Index of the pages for AI agents
 sitemap.xml          Page list for crawlers; update when adding a page
@@ -48,3 +60,13 @@ repository, and the console output in them is copied from a real run of
 `examples/demo`. When jig changes, update the matching page by hand. The
 header, nav and footer are repeated in each page; the version number is in
 each footer.
+
+Each page's `<head>` also repeats a canonical URL and Open Graph tags; a new
+page needs its own. The front page carries a JSON-LD `SoftwareApplication`
+block whose `softwareVersion` must match the footer. To regenerate `og.png`
+after changing `og-image.html`:
+
+```console
+$ google-chrome --headless --hide-scrollbars --window-size=1200,630 \
+    --screenshot="$PWD/og.png" "file://$PWD/og-image.html"
+```

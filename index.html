@@ -5,8 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>jig: a command runner with typed parameters</title>
 <meta name="description" content="jig is a command runner in the spirit of just. Each recipe declares its arguments once, and jig turns that into flags, help, shell completion, prompts and a web form.">
+<link rel="canonical" href="https://jig.ragtux.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="jig">
+<meta property="og:title" content="jig: a command runner with typed parameters">
+<meta property="og:description" content="jig is a command runner in the spirit of just. Each recipe declares its arguments once, and jig turns that into flags, help, shell completion, prompts and a web form.">
+<meta property="og:url" content="https://jig.ragtux.com/">
+<meta property="og:image" content="https://jig.ragtux.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jig: a command runner with typed parameters">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="highlight.js" defer></script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "jig",
+ "description": "jig is a command runner in the spirit of just. Each recipe declares its arguments once, and jig turns that into flags, help, shell completion, prompts and a web form.",
+ "url": "https://jig.ragtux.com/",
+ "applicationCategory": "DeveloperApplication",
+ "applicationSubCategory": "Command runner",
+ "operatingSystem": "Linux",
+ "softwareVersion": "0.1.0",
+ "license": "https://opensource.org/license/mit",
+ "programmingLanguage": "Rust",
+ "downloadUrl": "https://github.com/RAGTUX-COM/jig/releases",
+ "sameAs": [
+  "https://github.com/RAGTUX-COM/jig"
+ ],
+ "image": "https://jig.ragtux.com/og.png",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ }
+}
+</script>
 </head>
 <body>
 <header class="top">
@@ -18,6 +58,7 @@
 <a href="interpolation.html">Interpolation</a>
 <a href="cli.html">Command line</a>
 <a href="trust.html">Trust and limits</a>
+<a href="compare.html">Compared</a>
 </nav>
 </div>
 </header>
@@ -39,7 +80,7 @@ prompts and a web form.</p>
 
 <p>A recipe in a <code>jigfile</code>:</p>
 
-<pre><code># Deploy a release to an environment
+<pre><code class="language-jig"># Deploy a release to an environment
 [confirm("Deploy {{version}} to {{env}}?")]
 [example("jig deploy prod --replicas 4 --dry-run")]
 deploy(
@@ -52,7 +93,7 @@ deploy(
 
 <p>What it gives you on the command line:</p>
 
-<pre><code>$ jig deploy -h
+<pre><code class="language-console">$ jig deploy -h
 Deploy a release to an environment
 
 Usage: jig deploy [OPTIONS] &lt;ENV&gt;
@@ -101,7 +142,7 @@ is printed, not run. See <a href="interpolation.html">Interpolation</a>.</li>
 <a href="https://github.com/RAGTUX-COM/jig/releases">releases page</a>.
 It runs on any distribution:</p>
 
-<pre><code>$ curl -LO https://github.com/RAGTUX-COM/jig/releases/download/v0.1.0/jig-0.1.0-x86_64-unknown-linux-musl.tar.gz
+<pre><code class="language-console">$ curl -LO https://github.com/RAGTUX-COM/jig/releases/download/v0.1.0/jig-0.1.0-x86_64-unknown-linux-musl.tar.gz
 $ tar -xzf jig-0.1.0-x86_64-unknown-linux-musl.tar.gz
 $ install -m 755 jig ~/.local/bin/
 $ jig --version
@@ -112,7 +153,7 @@ download against.</p>
 
 <p>To build from source you need a recent stable Rust toolchain:</p>
 
-<pre><code>$ git clone https://github.com/RAGTUX-COM/jig
+<pre><code class="language-console">$ git clone https://github.com/RAGTUX-COM/jig
 $ cd jig
 $ cargo build --release
 $ ./target/release/jig --version
@@ -124,14 +165,14 @@ are untested.</p>
 
 <h2 id="quick-start">Quick start</h2>
 
-<pre><code>$ jig --init            # write a starter jigfile
+<pre><code class="language-console">$ jig --init            # write a starter jigfile
 $ jig                   # list recipes (or run the [default] one)
 $ jig hello --help      # arguments and options of one recipe
 $ jig hello jig --shout</code></pre>
 
 <p><code>jig --init</code> writes this file:</p>
 
-<pre><code># Run `jig` to see the recipes in this file and `jig &lt;recipe&gt; --help` for
+<pre><code class="language-jig"># Run `jig` to see the recipes in this file and `jig &lt;recipe&gt; --help` for
 # the arguments of one.
 
 # Print a greeting
@@ -147,7 +188,7 @@ hello(
 <p>The source tree has a larger example in <code>examples/demo/</code> that
 uses every feature:</p>
 
-<pre><code>$ cd examples/demo
+<pre><code class="language-console">$ cd examples/demo
 $ jig --list
 $ jig db migrate --env staging --dry-run
 $ jig deploy            # asks for the missing argument on a terminal
@@ -161,6 +202,7 @@ $ jig --ui              # the same recipes as web forms</code></pre>
 <tr><td><a href="interpolation.html">Interpolation</a></td><td class="wrap">How <code>{{name}}</code>, <code>{{{name}}}</code> and <code>{{--name}}</code> put values into a script, and where they are refused.</td></tr>
 <tr><td><a href="cli.html">Command line</a></td><td class="wrap">jig's own options, help, prompts, completion, the web UI and exit codes.</td></tr>
 <tr><td><a href="trust.html">Trust and limits</a></td><td class="wrap">What jig treats as code and what as data, and the known limits.</td></tr>
+<tr><td><a href="compare.html">Compared</a></td><td class="wrap">How jig differs from just, argc, mise tasks, Task and nur, and when to choose one of them instead.</td></tr>
 </table>
 </main>
 

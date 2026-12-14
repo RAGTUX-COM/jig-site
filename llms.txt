@@ -17,3 +17,4 @@ Key facts:
 - [Interpolation and forwarding](https://jig.ragtux.com/interpolation): how values reach a script, what is written in each shell context, load errors, limits
 - [Command line](https://jig.ragtux.com/cli): options, help, errors, prompts, dry run, shell completion, web UI, exit codes and signals
 - [Trust and limits](https://jig.ragtux.com/trust): what is treated as code and what as data, and known limits
+- [Compared to other runners](https://jig.ragtux.com/compare): differences from just, argc, mise tasks, Task and nur, and when to choose one of them instead

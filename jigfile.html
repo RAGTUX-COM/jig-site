@@ -3,10 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jigfile reference - jig</title>
+<title>Jigfile reference - jig command runner</title>
 <meta name="description" content="The jigfile language: recipes, typed parameters, bodies, dependencies, attributes, expressions and built-in functions.">
+<link rel="canonical" href="https://jig.ragtux.com/jigfile">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="jig">
+<meta property="og:title" content="Jigfile reference - jig">
+<meta property="og:description" content="The jigfile language: recipes, typed parameters, bodies, dependencies, attributes, expressions and built-in functions.">
+<meta property="og:url" content="https://jig.ragtux.com/jigfile">
+<meta property="og:image" content="https://jig.ragtux.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jig: a command runner with typed parameters">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="highlight.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -18,6 +33,7 @@
 <a href="interpolation.html">Interpolation</a>
 <a href="cli.html">Command line</a>
 <a href="trust.html">Trust and limits</a>
+<a href="compare.html">Compared</a>
 </nav>
 </div>
 </header>
@@ -62,7 +78,7 @@ module.</p>
 
 <h2 id="example">A complete example</h2>
 
-<pre><code>set shell := ["bash", "-euo", "pipefail", "-c"]
+<pre><code class="language-jig">set shell := ["bash", "-euo", "pipefail", "-c"]
 
 version := `git describe --tags --always`
 
@@ -150,7 +166,7 @@ They are visible to <code>env()</code>, to backticks and to scripts.</li>
 
 <h2 id="variables">Variables</h2>
 
-<pre><code>version := `git describe --tags --always`
+<pre><code class="language-jig">version := `git describe --tags --always`
 export APP_NAME := "demo"
 out_dir := "out" / os()</code></pre>
 
@@ -167,7 +183,7 @@ leading <code>#</code> and one following space are stripped. The first
 line is the summary shown in lists; the rest appears in
 <code>--help</code>.</p>
 
-<pre><code># Run the test suite
+<pre><code class="language-jig"># Run the test suite
 #
 # Tests run in parallel. Pass a filter to run a subset.
 [group("build")]
@@ -176,7 +192,7 @@ test(filter: string = ""): build
 
 <h2 id="recipes">Recipes</h2>
 
-<pre><code>recipe     := doc? attribute* NAME params? ":" dependency* NEWLINE body?
+<pre><code class="language-ebnf">recipe     := doc? attribute* NAME params? ":" dependency* NEWLINE body?
 params     := "(" (param ("," param)* ","?)? ")"
 param      := positional | option
 positional := NAME (":" type)? ("=" expr)?
@@ -189,7 +205,7 @@ dep-arg    := expr | "--" NAME ("=" expr)?</code></pre>
 
 <p>The shortest recipe is a name, a colon and a body:</p>
 
-<pre><code>clean:
+<pre><code class="language-jig">clean:
     rm -rf out</code></pre>
 
 <h2 id="parameters">Parameters</h2>
@@ -275,7 +291,7 @@ in front, so a command never reads it as an option.</li>
 
 <h3 id="type-choices">choices</h3>
 
-<pre><code>deploy(--branch -b: choices(`git branch --format='%(refname:short)'`) = "main"):
+<pre><code class="language-jig">deploy(--branch -b: choices(`git branch --format='%(refname:short)'`) = "main"):
     ./scripts/deploy --branch {{branch}}</code></pre>
 
 <p>A <code>choices(expr)</code> expression may use module variables and
@@ -303,7 +319,7 @@ runnable with no arguments.</p>
 
 <h2 id="dependencies">Dependencies</h2>
 
-<pre><code>deploy(env): (build --release) test
+<pre><code class="language-jig">deploy(env): (build --release) test
 push(--tag -t: string = "latest"): (build --tag tag)</code></pre>
 
 <p>Dependencies run before the recipe, in order, depth first. Arguments
@@ -349,7 +365,7 @@ that is a private directory of the user, otherwise in the system temporary
 directory, and is removed afterwards.</li>
 </ul>
 
-<pre><code># Print a greeting, written in Python
+<pre><code class="language-jig"># Print a greeting, written in Python
 greet(name: string = "world", --shout):
     #!/usr/bin/env python3
     import os
@@ -372,7 +388,7 @@ rules for what each form writes are on the
 
 <h2 id="expressions">Expressions</h2>
 
-<pre><code>expr    := or
+<pre><code class="language-ebnf">expr    := or
 or      := and ("||" and)*
 and     := cmp ("&amp;&amp;" cmp)*
 cmp     := add (("==" | "!=") add)?

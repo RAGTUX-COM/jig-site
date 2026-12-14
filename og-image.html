@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Source of og.png, the link-preview image. Not published (see .assetsignore).
+     Regenerate from this directory with:
+     google-chrome --headless --hide-scrollbars --window-size=1200,630 \
+       --screenshot="$PWD/og.png" "file://$PWD/og-image.html" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>og image</title>
+<style>
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; }
+@font-face { font-family: "Instrument Sans"; src: url("fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; }
+:root { --gradient: linear-gradient(90deg, #5b8cff, #a37cff 55%, #ff6b9a); }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body {
+  background: radial-gradient(circle at 85% 15%, #232a44 0, #14161a 55%);
+  color: #dfe2e7;
+  font-family: "Instrument Sans", sans-serif;
+  position: relative;
+}
+body::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 10px; background: var(--gradient); }
+.wrap { position: absolute; inset: 60px 72px 100px 72px; display: grid; grid-template-columns: 520px 1fr; gap: 44px; align-items: center; }
+.logo {
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  font: 700 30px/1.15 "JetBrains Mono", monospace;
+  background: var(--gradient);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  width: max-content;
+}
+h1 { font: 800 50px/1.08 "Bricolage Grotesque", sans-serif; letter-spacing: -0.01em; margin: 28px 0 0; color: #f1f3f7; }
+.url { position: absolute; left: 72px; bottom: 44px; font: 600 24px "Bricolage Grotesque", sans-serif; color: #8cb0ff; }
+pre {
+  margin: 0;
+  padding: 26px 28px;
+  background: #1b1e25;
+  border: 1px solid #30343c;
+  border-left: 5px solid #6f9bff;
+  border-radius: 10px;
+  font: 21px/1.55 "JetBrains Mono", monospace;
+  color: #dfe2e7;
+}
+.c { color: #7d8594; } pre, .logo { font-variant-ligatures: none; }
+.k { color: #ffad85; } .t { color: #a37cff; } .s { color: #7fd1a8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div>
+<pre class="logo">   _ _
+  (_|_) __ _
+  | | |/ _` |
+  | | | (_| |
+ _/ |_|\__, |
+|__/   |___/</pre>
+<h1>A command runner with typed parameters</h1>
+</div>
+<pre><span class="c"># Deploy a release</span>
+deploy(
+  env: <span class="s">"dev"</span> | <span class="s">"prod"</span>,
+  <span class="k">--replicas -r</span>: <span class="t">int(1..16)</span> = 2,
+  <span class="k">--dry-run</span>,
+):
+  ./deploy "$env"</pre>
+</div>
+<div class="url">jig.ragtux.com</div>
+</body>
+</html>

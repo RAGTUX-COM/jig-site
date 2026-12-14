@@ -3,10 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Interpolation and forwarding - jig</title>
+<title>Interpolation and forwarding - jig command runner</title>
 <meta name="description" content="How jig inserts argument values into a recipe's script as data, never as code, and how options are forwarded.">
+<link rel="canonical" href="https://jig.ragtux.com/interpolation">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="jig">
+<meta property="og:title" content="Interpolation and forwarding - jig">
+<meta property="og:description" content="How jig inserts argument values into a recipe's script as data, never as code, and how options are forwarded.">
+<meta property="og:url" content="https://jig.ragtux.com/interpolation">
+<meta property="og:image" content="https://jig.ragtux.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jig: a command runner with typed parameters">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="highlight.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -18,6 +33,7 @@
 <a href="interpolation.html" aria-current="page">Interpolation</a>
 <a href="cli.html">Command line</a>
 <a href="trust.html">Trust and limits</a>
+<a href="compare.html">Compared</a>
 </nav>
 </div>
 </header>
@@ -57,10 +73,10 @@ must read it as text and never as code. jig therefore never writes a value
 into the script. It puts the value in an environment variable and writes a
 reference to that variable:</p>
 
-<pre><code>greet(name):                      # jig greet '$(id)'
+<pre><code class="language-jig">greet(name):                      # jig greet '$(id)'
     echo "hello {{name}}"         # runs: echo "hello ${__jig_name}"</code></pre>
 
-<pre><code>$ jig greet '$(id)'
+<pre><code class="language-console">$ jig greet '$(id)'
 ▸ greet
 hello $(id)</code></pre>
 
@@ -69,7 +85,7 @@ it, so the value cannot run whatever it contains.
 <code>--dry-run</code> and <code>--trace</code> show the script as it is
 run, followed by the variables and their values:</p>
 
-<pre><code>$ jig -n deploy prod --replicas 4 -t a -t b
+<pre><code class="language-console">$ jig -n deploy prod --replicas 4 -t a -t b
 ▸ deploy (dry run)
   echo "deploying to $env on ${__jig_branch}" --replicas "${__jig_replicas}" --tag "${__jig_tag_1}" --tag "${__jig_tag_2}"
   with:
@@ -220,7 +236,7 @@ recipe, and is allowed only as a word:</p>
 <tr><td>List</td><td class="wrap"><code>--name "${__jig_name_1}" --name "${__jig_name_2}"</code> and so on</td></tr>
 </table>
 
-<pre><code>test(
+<pre><code class="language-jig">test(
     filter: string = "",
     --jobs -j: int(1..) = num_cpus(),
     --nocapture,

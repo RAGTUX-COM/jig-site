@@ -1,15 +1,54 @@
 /* jig.ragtux.com: one stylesheet, no scripts. */
 
+/* Fonts are self-hosted (SIL Open Font License; see fonts/OFL-*.txt).
+   Bricolage Grotesque for headings, Instrument Sans for text,
+   JetBrains Mono for code. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/instrument-sans-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
   --fg: #1b1d21;
   --muted: #5c6370;
   --rule: #d9dce1;
-  --code-bg: #f4f5f7;
+  --code-bg: #f5f6fa;
   --link: #1f56c4;
-  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --accent: #2f6feb;
+  --tint: #eef3ff;
+  --code-fg: #a3401a;
+  --heading: #14213d;
+  --gradient: linear-gradient(90deg, #2f6feb, #7c4dff 55%, #e0457b);
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Fira Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --display: "Bricolage Grotesque", var(--sans);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -18,14 +57,27 @@
     --fg: #dfe2e7;
     --muted: #9299a6;
     --rule: #30343c;
-    --code-bg: #1d2026;
-    --link: #7fa8ff;
+    --code-bg: #1b1e25;
+    --link: #8cb0ff;
+    --accent: #6f9bff;
+    --tint: #1a2133;
+    --code-fg: #ffad85;
+    --heading: #f1f3f7;
+    --gradient: linear-gradient(90deg, #5b8cff, #a37cff 55%, #ff6b9a);
   }
 }
 
 * { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+
+/* A thin strip of the brand gradient across the top of every page */
+body::before {
+  content: "";
+  display: block;
+  height: 4px;
+  background: var(--gradient);
+}
 
 body {
   margin: 0;
@@ -54,7 +106,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 .top .name {
   font: 700 1.15rem var(--mono);
-  color: var(--fg);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -62,12 +114,19 @@ a:hover { text-decoration-thickness: 2px; }
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.1rem;
-  font-size: 0.95rem;
+  font: 500 0.95rem var(--display);
 }
 
 .top nav a { text-decoration: none; }
 .top nav a:hover { text-decoration: underline; }
-.top nav a[aria-current="page"] { color: var(--fg); font-weight: 600; }
+.top nav a[aria-current="page"] {
+  color: var(--fg);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
 
 /* Page */
 
@@ -80,15 +139,32 @@ a:hover { text-decoration-thickness: 2px; }
 
 main { padding-top: 1.5rem; padding-bottom: 3rem; }
 
-h1 { font-size: 1.75rem; line-height: 1.25; margin: 0.5rem 0 1rem; }
-h2 {
-  font-size: 1.3rem;
-  line-height: 1.3;
-  margin: 2.5rem 0 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--rule);
+h1, h2, h3 {
+  font-family: var(--display);
+  color: var(--heading);
+  letter-spacing: -0.01em;
 }
-h3 { font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
+
+h1 { font-size: 2.1rem; font-weight: 800; line-height: 1.15; margin: 0.5rem 0 1rem; }
+
+/* Each section opens with a short bar of the brand gradient */
+h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 2.75rem 0 0.75rem;
+}
+h2::before {
+  content: "";
+  display: block;
+  width: 2.5rem;
+  height: 3px;
+  margin-bottom: 0.85rem;
+  border-radius: 2px;
+  background: var(--gradient);
+}
+
+h3 { font-size: 1.12rem; font-weight: 650; margin: 1.75rem 0 0.5rem; }
 
 p, ul, ol, pre, table, dl { margin: 0 0 1rem; }
 ul, ol { padding-left: 1.4rem; }
@@ -100,13 +176,18 @@ li { margin: 0.25rem 0; }
 /* The wordmark on the front page */
 
 .logo {
-  background: none;
   border: 0;
   padding: 0;
   margin: 0.5rem 0 1.25rem;
   font-size: 1rem;
   line-height: 1.2;
   font-weight: 700;
+  width: max-content;
+  overflow: visible;  /* the tight line height must not make it scroll */
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .sr-only {
@@ -123,7 +204,9 @@ li { margin: 0.25rem 0; }
 .toc {
   margin: 0 0 1.5rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--rule);
+  background: var(--tint);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
   font-size: 0.95rem;
 }
 .toc ul {
@@ -137,18 +220,27 @@ li { margin: 0.25rem 0; }
 
 /* Code */
 
-code, pre, kbd { font-family: var(--mono); font-size: 0.875em; }
+/* Ligatures off: readers copy what they see, so != must not look like ≠ */
+code, pre, kbd {
+  font-family: var(--mono);
+  font-size: 0.875em;
+  font-variant-ligatures: none;
+}
 
 code {
   background: var(--code-bg);
+  color: var(--code-fg);
   padding: 0.1em 0.3em;
   border-radius: 3px;
   overflow-wrap: anywhere;
 }
 
+a code { color: inherit; }
+
 pre {
   background: var(--code-bg);
   border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
   border-radius: 4px;
   padding: 0.75rem 1rem;
   overflow-x: auto;
@@ -156,7 +248,55 @@ pre {
   font-size: 0.85rem;
 }
 
-pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+pre code { background: none; color: inherit; padding: 0; font-size: inherit; overflow-wrap: normal; }
+
+/* Syntax highlighting: classes set by highlight.js */
+
+:root {
+  --hl-comment: #6b7280;
+  --hl-string: #15803d;
+  --hl-number: #b45309;
+  --hl-keyword: #7c3aed;
+  --hl-type: #0e7490;
+  --hl-flag: #c2410c;
+  --hl-name: #1f56c4;
+  --hl-attr: #9333ea;
+  --hl-interp: #be185d;
+  --hl-prompt: #80868f;
+  --hl-error: #dc2626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hl-comment: #8b93a1;
+    --hl-string: #86d9a9;
+    --hl-number: #f4bf75;
+    --hl-keyword: #c4a7ff;
+    --hl-type: #67d4e6;
+    --hl-flag: #ffad85;
+    --hl-name: #8cb0ff;
+    --hl-attr: #dcb0ff;
+    --hl-interp: #ff85bd;
+    --hl-prompt: #6b7280;
+    --hl-error: #ff8b8b;
+  }
+}
+
+.hl-comment { color: var(--hl-comment); }
+.hl-string { color: var(--hl-string); }
+.hl-number { color: var(--hl-number); }
+.hl-keyword { color: var(--hl-keyword); font-weight: 600; }
+.hl-type, .hl-var { color: var(--hl-type); }
+.hl-flag { color: var(--hl-flag); }
+.hl-name { color: var(--hl-name); font-weight: 600; }
+.hl-fn { color: var(--hl-name); }
+.hl-attr { color: var(--hl-attr); }
+.hl-interp { color: var(--hl-interp); }
+.hl-error { color: var(--hl-error); font-weight: 600; }
+.hl-tip { color: var(--hl-name); font-weight: 600; }
+.hl-heading { font-weight: 700; }
+/* The prompt is not selected, so a copied command pastes as-is */
+.hl-prompt { color: var(--hl-prompt); user-select: none; }
 
 /* Tables scroll sideways on a narrow screen instead of squeezing the page */
 
@@ -174,10 +314,16 @@ th, td {
   border-bottom: 1px solid var(--rule);
 }
 
-th { border-bottom-width: 2px; white-space: nowrap; }
+th {
+  border-bottom: 2px solid var(--accent);
+  font-family: var(--display);
+  font-weight: 700;
+  white-space: nowrap;
+}
 td:first-child { white-space: nowrap; }
 td:first-child code { overflow-wrap: normal; }
 td.wrap { white-space: normal; }
+td code { white-space: nowrap; overflow-wrap: normal; }
 
 /* Footer */
 

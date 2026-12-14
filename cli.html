@@ -3,10 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Command line - jig</title>
+<title>Command line reference - jig command runner</title>
 <meta name="description" content="jig's command-line options, help, prompts, shell completion, web UI and exit codes.">
+<link rel="canonical" href="https://jig.ragtux.com/cli">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="jig">
+<meta property="og:title" content="Command line reference - jig">
+<meta property="og:description" content="jig's command-line options, help, prompts, shell completion, web UI and exit codes.">
+<meta property="og:url" content="https://jig.ragtux.com/cli">
+<meta property="og:image" content="https://jig.ragtux.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jig: a command runner with typed parameters">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="highlight.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -18,6 +33,7 @@
 <a href="interpolation.html">Interpolation</a>
 <a href="cli.html" aria-current="page">Command line</a>
 <a href="trust.html">Trust and limits</a>
+<a href="compare.html">Compared</a>
 </nav>
 </div>
 </header>
@@ -96,7 +112,7 @@ accumulate. A flag's value must be attached
 <p><code>jig &lt;recipe&gt; -h</code> is compact; <code>--help</code> adds
 long descriptions, examples, dependencies and the source location.</p>
 
-<pre><code>$ jig deploy --help
+<pre><code class="language-console">$ jig deploy --help
 Deploy a release to an environment
 
 Usage: jig deploy [OPTIONS] &lt;ENV&gt;
@@ -130,7 +146,7 @@ Defined in: jigfile:41</code></pre>
 <p><code>jig --list</code> prints every recipe, grouped by
 <code>[group]</code> and by module:</p>
 
-<pre><code>$ jig --list
+<pre><code class="language-console">$ jig --list
 Recipes:
   fmt [FILES]...       Format source files
   greet [NAME]         Print a greeting, written in Python
@@ -168,7 +184,7 @@ doc comment and attributes included.</li>
 <p>Bad values are reported before anything runs. Unknown recipes, options
 and enum values produce did-you-mean suggestions.</p>
 
-<pre><code>$ jig deplyo
+<pre><code class="language-console">$ jig deplyo
 error: unknown recipe `deplyo`
 
   tip: a similar recipe exists: `deploy`
@@ -205,7 +221,7 @@ of each dependency instead of running them, with the values that would be
 passed listed under each script. <code>jig -x &lt;recipe&gt;</code> prints
 the same and then runs it.</p>
 
-<pre><code>$ jig -n db rollback -n 3
+<pre><code class="language-console">$ jig -n db rollback -n 3
 ▸ db rollback (dry run)
   echo "rolling back ${__jig_steps} step(s)"
   with:
@@ -216,7 +232,7 @@ the scripts are built from their output.</p>
 
 <h2 id="completion">Shell completion</h2>
 
-<pre><code>$ source &lt;(jig --completions bash)        # bash
+<pre><code class="language-console">$ source &lt;(jig --completions bash)        # bash
 $ source &lt;(jig --completions zsh)         # zsh
 $ jig --completions fish | source         # fish</code></pre>
 
@@ -232,7 +248,7 @@ The fish script is untested.</p>
 
 <h2 id="ui">Web UI</h2>
 
-<pre><code>$ jig --ui
+<pre><code class="language-console">$ jig --ui
 $ jig --ui --port 8080 --no-open</code></pre>
 
 <p><code>jig --ui</code> serves a page on <code>127.0.0.1</code> with a

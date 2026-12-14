@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jig compared with just, argc, mise and Task</title>
+<meta name="description" content="How jig compares with just, argc, mise tasks, Task and nur, and when to choose one of them instead.">
+<link rel="canonical" href="https://jig.ragtux.com/compare">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="jig">
+<meta property="og:title" content="jig compared with just, argc, mise and Task">
+<meta property="og:description" content="How jig compares with just, argc, mise tasks, Task and nur, and when to choose one of them instead.">
+<meta property="og:url" content="https://jig.ragtux.com/compare">
+<meta property="og:image" content="https://jig.ragtux.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="jig: a command runner with typed parameters">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="highlight.js" defer></script>
+</head>
+<body>
+<header class="top">
+<div class="inner">
+<a class="name" href="index.html">jig</a>
+<nav>
+<a href="index.html">Overview</a>
+<a href="jigfile.html">Jigfile</a>
+<a href="interpolation.html">Interpolation</a>
+<a href="cli.html">Command line</a>
+<a href="trust.html">Trust and limits</a>
+<a href="compare.html" aria-current="page">Compared</a>
+</nav>
+</div>
+</header>
+
+<main>
+<h1>Compared to other runners</h1>
+
+<p class="lede">jig is not the first command runner with its own language,
+nor the first to give recipes typed parameters. What it adds is the
+combination: parameters written as a signature in the recipe line, a type
+system with ranges, enums, paths and lists, and one declaration that
+drives flags, help, completion, prompts and a web form.</p>
+
+<p>This page says what each neighbour does differently and when it is the
+better choice. It was written in December 2026 against the tools' own
+documentation; they change, so check the linked docs before relying on a
+detail here.</p>
+
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#summary">Summary</a></li>
+<li><a href="#just">just</a></li>
+<li><a href="#argc">argc</a></li>
+<li><a href="#mise">mise tasks</a></li>
+<li><a href="#task">Task</a></li>
+<li><a href="#nur">nur</a></li>
+<li><a href="#web">Web job runners</a></li>
+</ul>
+</nav>
+
+<h2 id="summary">Summary</h2>
+
+<table>
+<tr><th></th><th>jig</th><th>just</th><th>argc</th><th>mise tasks</th><th>Task</th></tr>
+<tr><td>Recipe file</td><td class="wrap">jigfile, its own language</td><td class="wrap">justfile, its own language</td><td class="wrap">Argcfile.sh, bash with comment tags</td><td class="wrap">TOML or script files, with a KDL usage spec</td><td class="wrap">Taskfile.yml, YAML</td></tr>
+<tr><td>Parameters declared</td><td class="wrap">in the recipe signature</td><td class="wrap">in the signature; options through <code>[arg]</code> attributes</td><td class="wrap"><code>@arg</code>, <code>@option</code>, <code>@flag</code> comments</td><td class="wrap"><code>arg</code> and <code>flag</code> in the usage spec</td><td class="wrap">variables, with <code>requires</code></td></tr>
+<tr><td>Passed as</td><td class="wrap">positionals, <code>--long</code> and <code>-s</code></td><td class="wrap">positionals; <code>--long</code> and <code>-s</code> since 1.46</td><td class="wrap">positionals, <code>--long</code> and <code>-s</code></td><td class="wrap">positionals, <code>--long</code> and <code>-s</code></td><td class="wrap"><code>NAME=value</code></td></tr>
+<tr><td>Value checks</td><td class="wrap">int and float ranges, enums, paths, computed choices, lists</td><td class="wrap">regular expression (since 1.45)</td><td class="wrap">choices, fixed or from a function; required</td><td class="wrap">choices</td><td class="wrap">enum on required variables</td></tr>
+<tr><td>Shell completion</td><td class="wrap">yes</td><td class="wrap">yes</td><td class="wrap">yes</td><td class="wrap">yes</td><td class="wrap">yes</td></tr>
+<tr><td>Built-in web form</td><td class="wrap">yes, <code>jig --ui</code></td><td class="wrap">no</td><td class="wrap">no</td><td class="wrap">no</td><td class="wrap">no</td></tr>
+<tr><td>Platforms</td><td class="wrap">Linux; others untested</td><td class="wrap">Linux, macOS, Windows</td><td class="wrap">Linux, macOS, Windows, BSD; recipes need bash</td><td class="wrap">Linux, macOS, Windows</td><td class="wrap">Linux, macOS, Windows</td></tr>
+</table>
+
+<h2 id="just">just</h2>
+
+<p><a href="https://just.systems/">just</a> is where jig comes from, and
+the closest of these tools: a file of recipes in a small language, with
+dependencies, variables, attributes and modules.</p>
+
+<h3 id="just-differences">Differences</h3>
+
+<ul>
+<li><strong>Where options are declared.</strong> In just a parameter is
+positional unless an attribute above the recipe makes it an option:
+<code>[arg("replicas", long, short="r")]</code>. In jig the signature says
+it: <code>--replicas -r: int</code>.</li>
+<li><strong>Types.</strong> just checks a value against a regular
+expression, <code>[arg("n", pattern="\d+")]</code>. jig has types:
+<code>int(1..16)</code>, <code>"dev" | "prod"</code>,
+<code>path(exists)</code>, <code>choices(...)</code>, <code>[string]</code>,
+<code>secret</code>. The type also decides how help, completion, prompts
+and the web form present the parameter.</li>
+<li><strong>How values reach the script.</strong> just's
+<code>{{name}}</code> pastes the value into the script text; values arrive
+as shell variables only with <code>$</code> parameters, <code>set
+export</code> or <code>[positional-arguments]</code>. jig's
+<code>{{name}}</code> always goes through an environment variable; see
+<a href="interpolation.html">Interpolation</a>.</li>
+<li><strong>Bodies.</strong> just runs each line of a recipe in its own
+shell unless the recipe has a shebang or the <code>[script]</code>
+attribute. jig runs the whole body as one script.</li>
+<li><strong>Missing arguments.</strong> <code>just --choose</code> leaves
+out recipes that take arguments. jig's <code>--choose</code> lists every
+recipe and asks for the missing ones; so does running a recipe on a
+terminal without them.</li>
+<li><strong>Web form.</strong> just has none built in.</li>
+</ul>
+
+<h3 id="just-choose">Choose just when</h3>
+
+<ul>
+<li>you need macOS or Windows today;</li>
+<li>you want a tool that is mature, packaged everywhere and widely known;</li>
+<li>your recipes take few arguments, or plain strings are enough.</li>
+</ul>
+
+<h2 id="argc">argc</h2>
+
+<p><a href="https://github.com/sigoden/argc">argc</a> is a bash CLI
+framework that doubles as a runner. Recipes are shell functions in
+<code>Argcfile.sh</code>, and comment tags declare their parameters:</p>
+
+<pre><code class="language-bash"># @cmd Deploy a release
+# @arg env[dev|staging|prod]    Target environment
+# @option -r --replicas=2       Instances to run
+# @flag --dry-run               Print the plan, change nothing
+deploy() { ./scripts/deploy "$argc_env"; }</code></pre>
+
+<p>Choices can be fixed or come from a shell function, and argc checks
+them while parsing and generates help and completion. Its documentation
+describes no integer, range or path checks: a value notation such as
+<code>&lt;PATH&gt;</code> sets the help placeholder and turns on file
+completion, and other checks are left to the script. The file is a bash
+script, so recipes are written in bash.</p>
+
+<h3 id="argc-choose">Choose argc when</h3>
+
+<ul>
+<li>you want the recipes to stay an ordinary bash file that can be read,
+linted and sourced like any other;</li>
+<li>you are also writing standalone bash tools and want the same parser
+for both.</li>
+</ul>
+
+<h2 id="mise">mise tasks</h2>
+
+<p><a href="https://mise.jdx.dev/tasks/">mise</a> manages tool versions
+and environment variables, and runs tasks. A task's arguments are
+declared in the <a href="https://usage.jdx.dev/">usage</a> spec, a KDL
+language for describing CLIs, either in a <code>usage</code> field of
+<code>mise.toml</code> or in <code>#USAGE</code> comments in a script.
+mise turns the spec into flags, choices, completion and Markdown docs, and
+the script reads each value as a <code>usage_*</code> variable.</p>
+
+<h3 id="mise-choose">Choose mise when</h3>
+
+<ul>
+<li>you already use mise for tool versions and want tasks, tools and
+environment in one file;</li>
+<li>you want a task spec that other tools built on usage can also
+read.</li>
+</ul>
+
+<h2 id="task">Task</h2>
+
+<p><a href="https://taskfile.dev/">Task</a> describes tasks in YAML.
+Arguments are variables passed as <code>task deploy ENV=prod</code>, not
+flags, and <code>requires</code> can insist on a variable and limit it to
+an enum.</p>
+
+<h3 id="task-choose">Choose Task when</h3>
+
+<ul>
+<li>you want a task skipped when its <code>sources</code> have not changed
+since <code>generates</code> was built, as in a build system;</li>
+<li>you prefer YAML that other tools can read and write;</li>
+<li>you need Windows without a POSIX shell.</li>
+</ul>
+
+<h2 id="nur">nur</h2>
+
+<p><a href="https://nur-taskrunner.github.io/docs/">nur</a> runs tasks
+written in <a href="https://www.nushell.sh/">Nushell</a>. A task is a
+Nushell command, so its signature looks much like a jig recipe's:</p>
+
+<pre><code class="language-nu">def "nur deploy" [env: string, --replicas (-r): int = 2, --dry-run] {
+    ...
+}</code></pre>
+
+<p>Parameters get Nushell's types and help. Bodies are Nushell, not
+<code>sh</code>.</p>
+
+<h3 id="nur-choose">Choose nur when</h3>
+
+<ul>
+<li>your team already works in Nushell and wants its structured data in
+task bodies.</li>
+</ul>
+
+<h2 id="web">Web job runners</h2>
+
+<p>Turning a script's parameters into a form is not new either:
+<a href="https://www.rundeck.com/">Rundeck</a> job options, Jenkins
+parameterized builds, <a href="https://www.olivetin.app/">OliveTin</a>
+and <a href="https://www.windmill.dev/">Windmill</a> all do it. They are
+servers for a team: accounts, permissions, schedules, audit logs.</p>
+
+<p><code>jig --ui</code> is a local tool for one person. It listens on
+<code>127.0.0.1</code>, uses a token in the URL instead of accounts, and
+runs commands as whoever started it; see
+<a href="trust.html#web-ui">Trust and limits</a>. If several people need
+to run jobs on a shared machine, use one of those servers.</p>
+
+<p class="note">Something here wrong or out of date? Open an issue on the
+<a href="https://github.com/RAGTUX-COM/jig">repository</a>.</p>
+</main>
+
+<footer>
+jig 0.1.0 · <a href="https://github.com/RAGTUX-COM/jig">source</a>
+</footer>
+</body>
+</html>
