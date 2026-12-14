@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Command line reference - jig command runner</title>
-<meta name="description" content="jig's command-line options, help, prompts, shell completion, web UI and exit codes.">
+<meta name="description" content="jig's command-line options, help, prompts, shell completion, web UI, editor support and exit codes.">
 <link rel="canonical" href="https://jig.ragtux.com/cli">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="jig">
 <meta property="og:title" content="Command line reference - jig">
-<meta property="og:description" content="jig's command-line options, help, prompts, shell completion, web UI and exit codes.">
+<meta property="og:description" content="jig's command-line options, help, prompts, shell completion, web UI, editor support and exit codes.">
 <meta property="og:url" content="https://jig.ragtux.com/cli">
 <meta property="og:image" content="https://jig.ragtux.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -52,6 +52,7 @@
 <li><a href="#dry-run">Dry run and trace</a></li>
 <li><a href="#completion">Shell completion</a></li>
 <li><a href="#ui">Web UI</a></li>
+<li><a href="#editors">Editors</a></li>
 <li><a href="#output">Output and colour</a></li>
 <li><a href="#exit-codes">Exit codes and signals</a></li>
 </ul>
@@ -83,6 +84,7 @@ and are only recognised before the first recipe or module name:
 <tr><td><code>--ui</code></td><td class="wrap">Serve the <a href="#ui">web UI</a></td></tr>
 <tr><td><code>--port &lt;PORT&gt;</code></td><td class="wrap">Port for the web UI (with <code>--ui</code>)</td></tr>
 <tr><td><code>--no-open</code></td><td class="wrap">Do not open the web UI in a browser (with <code>--ui</code>)</td></tr>
+<tr><td><code>--lsp</code></td><td class="wrap">Serve jigfile diagnostics to an <a href="#editors">editor</a> over the Language Server Protocol</td></tr>
 <tr><td><code>--completions &lt;SHELL&gt;</code></td><td class="wrap">Print a completion script for <code>bash</code>, <code>zsh</code> or <code>fish</code></td></tr>
 <tr><td><code>--init</code></td><td class="wrap">Write a starter jigfile</td></tr>
 <tr><td><code>-h</code> / <code>--help</code></td><td class="wrap">Short / long help for jig, a module or a recipe</td></tr>
@@ -261,6 +263,43 @@ changes.</p>
 per-process token (carried in the printed URL), and rejects requests from
 other origins. Anyone who has the URL with its token can run every recipe
 with any argument, as the user who started <code>jig --ui</code>.</p>
+
+<h2 id="editors">Editors</h2>
+
+<p><code>jig --lsp</code> is a language server for jigfiles. As you type,
+the editor shows the errors and warnings jig itself would report, in the
+jigfile and in its modules, with the unsaved text checked. Each file is
+checked under the nearest jigfile above it that loads it through
+<code>mod</code> or <code>import</code>. It runs no recipe and no backtick.
+Diagnostics are all it serves: no completion, hover or formatting.</p>
+
+<p>Point an editor's LSP client at <code>jig --lsp</code> for files named
+<code>jigfile</code>, <code>Jigfile</code>, <code>.jigfile</code> and
+<code>*.jig</code>. Neovim (0.11 or later), in <code>init.lua</code>:</p>
+
+<pre><code>vim.filetype.add({
+  extension = { jig = "jig" },
+  filename = { jigfile = "jig", Jigfile = "jig", [".jigfile"] = "jig" },
+})
+vim.lsp.config("jig", { cmd = { "jig", "--lsp" }, filetypes = { "jig" } })
+vim.lsp.enable("jig")</code></pre>
+
+<p>Helix, in <code>~/.config/helix/languages.toml</code>:</p>
+
+<pre><code>[language-server.jig]
+command = "jig"
+args = ["--lsp"]
+
+[[language]]
+name = "jig"
+scope = "source.jig"
+file-types = ["jig", { glob = "jigfile" }, { glob = "Jigfile" }, { glob = ".jigfile" }]
+comment-token = "#"
+language-servers = ["jig"]</code></pre>
+
+<p>For syntax highlighting there is a tree-sitter grammar with a highlight
+query in the repository, under
+<a href="https://github.com/RAGTUX-COM/jig/tree/main/editors/tree-sitter-jig"><code>editors/tree-sitter-jig</code></a>.</p>
 
 <h2 id="output">Output and colour</h2>
 
