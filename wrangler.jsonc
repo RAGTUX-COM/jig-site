@@ -4,5 +4,8 @@
   "assets": {
     "directory": ".",
     "not_found_handling": "404-page"
-  }
+  },
+  // Lets `npx wrangler preview`, which Workers Builds runs for branches
+  // other than main, build a preview of the branch. Settings stay above.
+  "previews": {}
 }

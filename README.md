@@ -53,6 +53,11 @@ Settings → Builds, with no build command and `npx wrangler deploy` as the
 deploy command. The build shows as a check on the GitHub commit. A push to
 Forgejo alone does not deploy.
 
+A push to any other branch runs `npx wrangler preview` instead, which
+builds a preview of the branch without touching the live site. It needs
+the `previews` block in `wrangler.jsonc`, empty as it is; without it the
+branch's check fails.
+
 If the repository moves to another GitHub account or is renamed, the
 connection breaks silently: pushes stop deploying and the Builds page says
 the project is disconnected. Install the "Cloudflare Workers and Pages"

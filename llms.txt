@@ -1,6 +1,6 @@
 # jig
 
-> jig is a command runner in the spirit of just, with typed parameters. Each recipe in a jigfile declares its arguments once, and jig turns that into command-line flags, per-recipe help, shell completion, interactive prompts and a web form. Written in Rust; version 0.1.0; developed and tested on Linux.
+> jig is a command runner in the spirit of just, with typed parameters. Each recipe in a jigfile declares its arguments once, and jig turns that into command-line flags, per-recipe help, shell completion, interactive prompts and a web form. Written in Rust; version 0.2.0; developed and tested on Linux.
 
 Key facts:
 
